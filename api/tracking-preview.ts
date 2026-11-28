@@ -27,10 +27,6 @@ export default async function handler(req: PreviewRequest, res: PreviewResponse)
   const requestHost = req.headers?.['x-forwarded-host'] || req.headers?.host || 'admin.trustyyellowcabs.in';
   const host = Array.isArray(requestHost) ? requestHost[0] : requestHost;
   const origin = `https://${host}`;
-  const trackQuery = req.query?.track;
-  const trackToken = Array.isArray(trackQuery) ? trackQuery[0] : trackQuery;
-  const publicUrl = new URL('/', origin);
-  publicUrl.searchParams.set('track', trackToken || '');
   const imageUrl = `${origin}/tracking-share.jpg?v=${trackingImageVersion}`;
 
   try {
@@ -52,7 +48,6 @@ export default async function handler(req: PreviewRequest, res: PreviewResponse)
     html = replaceOrInsertMeta(html, 'og:image:secure_url', `<meta property="og:image:secure_url" content="${imageUrl}" />`);
     html = replaceOrInsertMeta(html, 'og:image:type', '<meta property="og:image:type" content="image/jpeg" />');
     html = replaceOrInsertMeta(html, 'og:type', '<meta property="og:type" content="website" />');
-    html = replaceOrInsertMeta(html, 'og:url', `<meta property="og:url" content="${publicUrl}" />`);
 
     res.setHeader('Cache-Control', 'no-store, max-age=0');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');

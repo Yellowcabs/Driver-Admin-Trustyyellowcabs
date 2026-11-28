@@ -499,7 +499,7 @@ function AdminApplication({ onSessionEnded }: { onSessionEnded: () => void }) {
   const onlineDriverCount = drivers.filter((d) => d.is_online && d.status === 'ACTIVE').length;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans selection:bg-amber-500 selection:text-slate-950 antialiased overflow-x-hidden w-full max-w-full">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans selection:bg-amber-500 selection:text-slate-950 antialiased overflow-x-hidden w-full max-w-full lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
       {/* Sleek Dark Left Sidebar on Desktop (Images 1, 4, 6 style) */}
       <Sidebar
         activeTab={activeTab}
@@ -519,7 +519,7 @@ function AdminApplication({ onSessionEnded }: { onSessionEnded: () => void }) {
       />
 
       {/* Main Container: Top Navbar + Page Content */}
-      <div className="flex-1 flex flex-col min-w-0 w-full max-w-full overflow-x-hidden">
+      <div className="flex-1 flex flex-col min-w-0 w-full max-w-full overflow-x-hidden lg:ml-64 lg:h-[100dvh] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
         {/* Top Header & Navigation */}
         <Navbar
           activeTab={activeTab}

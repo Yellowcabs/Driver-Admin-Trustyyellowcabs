@@ -338,8 +338,8 @@ const createTripReceiptPdf = async (trip: FirestoreTrip, driver: FirestoreDriver
   box(110, 218, 88, 34, [246, 247, 249], true); setFont('bold'); pdf.setFontSize(12); pdf.setTextColor(17, 24, 39); pdf.text('GRAND TOTAL', 116, 231); setFont('bold'); pdf.setFontSize(17); pdf.text(formatAmount(trip.final_fare), 192, 231, { align: 'right' }); pdf.setDrawColor(226, 232, 240); pdf.line(116, 235, 192, 235); setFont('bold'); pdf.setFontSize(12); pdf.setTextColor(37, 99, 235); pdf.text('Balance Payable', 116, 246); pdf.setFontSize(17); pdf.text(formatAmount(trip.final_fare), 192, 246, { align: 'right' }); divider(266); setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(17, 24, 39); pdf.text('THANK YOU FOR TRAVELLING WITH US', 105, 274, { align: 'center' }); setFont(); pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text('This is a computer-generated invoice. No physical signature is required.', 105, 281, { align: 'center' });
 
   pdf.addPage(); setFont('bold'); pdf.setFontSize(15); pdf.setTextColor(17, 24, 39); pdf.text('Trusty Yellow Cabs Trusted & Verified Service', 11.5, 16); setFont(); pdf.setFontSize(10.5); pdf.text('Driver Profile - Passenger Safety Board', 11.5, 22.5); pdf.setDrawColor(209, 213, 219); pdf.line(11.5, 34.5, 198.5, 34.5); setFont('bold'); pdf.setFontSize(8.5); pdf.text('DRIVER PROFILE', 11.5, 44);
-  const photo = await loadImageData(driver?.photo_url); const photoX = 11.5; const photoY = 55; const photoWidth = 50; const photoHeight = 58; box(photoX, photoY, photoWidth, photoHeight, [255, 255, 255], true); if (photo) { try { const scale = Math.min((photoWidth - 2) / photo.width, (photoHeight - 2) / photo.height); const imageWidth = photo.width * scale; const imageHeight = photo.height * scale; pdf.addImage(photo.data, photo.format, photoX + (photoWidth - imageWidth) / 2, photoY + (photoHeight - imageHeight) / 2, imageWidth, imageHeight); } catch { /* failed image omitted */ } }
-  const profileX = 69; setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('DRIVER NAME:', profileX, 60); setFont('bold'); pdf.setFontSize(11.5); pdf.text(driver?.driver_name || trip.driver_name || 'Unassigned', profileX, 66); setFont('bold'); pdf.setFontSize(8.5); pdf.text('VEHICLE MODEL & CATEGORY:', profileX, 77); setFont('bold'); pdf.setFontSize(11.5); pdf.text(value(trip.vehicle_category || driver?.vehicle_category), profileX, 83); setFont('bold'); pdf.setFontSize(8.5); pdf.text('VEHICLE REGISTRATION NO:', profileX, 93); setFont('bold'); pdf.setFontSize(11.5); pdf.text(value(trip.vehicle_number || driver?.vehicle_number), profileX, 99);
+  const photo = await loadImageData(driver?.photo_url); const photoX = 11.5; const photoY = 55; const photoWidth = 50; const photoHeight = 58; if (photo) { try { const scale = Math.min((photoWidth - 2) / photo.width, (photoHeight - 2) / photo.height); const imageWidth = photo.width * scale; const imageHeight = photo.height * scale; const imageX = photoX + (photoWidth - imageWidth) / 2; const imageY = photoY + (photoHeight - imageHeight) / 2; pdf.addImage(photo.data, photo.format, imageX, imageY, imageWidth, imageHeight); pdf.setDrawColor(203, 213, 225); pdf.roundedRect(imageX, imageY, imageWidth, imageHeight, 3, 3, 'S'); } catch { /* failed image omitted */ } } else { box(photoX, photoY, photoWidth, photoHeight, [255, 255, 255], true); }
+  const profileX = 64; setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('DRIVER NAME:', profileX, 63); setFont('bold'); pdf.setFontSize(11.5); pdf.text(driver?.driver_name || trip.driver_name || 'Unassigned', profileX, 69); setFont('bold'); pdf.setFontSize(8.5); pdf.text('VEHICLE MODEL & CATEGORY:', profileX, 80); setFont('bold'); pdf.setFontSize(11.5); pdf.text(value(trip.vehicle_category || driver?.vehicle_category), profileX, 86); setFont('bold'); pdf.setFontSize(8.5); pdf.text('VEHICLE REGISTRATION NO:', profileX, 97); setFont('bold'); pdf.setFontSize(11.5); pdf.text(value(trip.vehicle_number || driver?.vehicle_number), profileX, 103);
   pdf.setDrawColor(209, 213, 219); pdf.line(11.5, 117, 198.5, 117); setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('TRUSTY YELLOW CAB • OFFICIAL DETAILS', 11.5, 128); box(11.5, 137, 187, 66, [241, 242, 244], true); setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('OFFICIAL TRANSPORT OPERATOR:', 19.5, 148); setFont('bold'); pdf.setFontSize(11); pdf.text('TRUSTY YELLOW CAB SERVICE (COIMBATORE)', 19.5, 154); setFont('bold'); pdf.setFontSize(8.5); pdf.text('REGISTERED ADDRESS:', 19.5, 164); setFont(); pdf.setFontSize(10.5); pdf.text('COIMBATORE, TAMILNADU, INDIA - 641007', 19.5, 170); setFont('bold'); pdf.setFontSize(8.5); pdf.text('CONTACT CHANNELS:', 19.5, 180); setFont(); pdf.setFontSize(10.5); pdf.text('Phone: +91 422-3596446  |  Email: trustyyellowcabs@gmail.com', 19.5, 186); pdf.text('Support website: www.trustyyellowcabs.in', 19.5, 192);
   pdf.setDrawColor(209, 213, 219); pdf.line(11.5, 265, 198.5, 265); setFont('bold'); pdf.setFontSize(9.5); pdf.setTextColor(17, 24, 39); pdf.text('TRUSTY YELLOW CAB - WE CARE FOR YOUR SAFETY', 105, 273, { align: 'center' }); setFont(); pdf.setFontSize(8); pdf.setTextColor(71, 85, 105); pdf.text('Page 2 of 2 • Computer-generated verification of the driver’s identity and registration.', 105, 279, { align: 'center' }); return pdf;
 };
@@ -377,7 +377,6 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
   const [pendingPdfShare, setPendingPdfShare] = useState<{ tripId: string; file: File } | null>(null);
   const [shareFeedback, setShareFeedback] = useState<{ tripId: string; type: 'success' | 'error'; message: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
-  const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Clear Local Storage states (Only removes browser cache - ZERO backend deletions)
   const [isClearStorageModalOpen, setIsClearStorageModalOpen] = useState<boolean>(false);
@@ -447,6 +446,43 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
 
   const avgFare = completedTrips.length > 0 ? Math.round(totalRevenue / completedTrips.length) : 0;
 
+  const mobileRevenueChart = useMemo(() => {
+    const orderedTrips = [...completedTrips].sort(
+      (a, b) => new Date(a.completed_at || a.created_at).getTime() - new Date(b.completed_at || b.created_at).getTime()
+    );
+    if (!orderedTrips.length) return { linePath: '', areaPath: '' };
+    const bucketCount = Math.min(7, orderedTrips.length);
+    const values = Array.from({ length: bucketCount }, (_, index) => {
+      const start = Math.floor((index * orderedTrips.length) / bucketCount);
+      const end = Math.floor(((index + 1) * orderedTrips.length) / bucketCount);
+      return orderedTrips.slice(start, Math.max(start + 1, end)).reduce((sum, trip) => sum + getTripFare(trip), 0);
+    });
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const range = max - min || 1;
+    const points = values.map((value, index) => ({
+      x: (index / Math.max(1, values.length - 1)) * 100,
+      y: 24 - ((value - min) / range) * 20,
+    }));
+    const slopes = values.map((_, index) => {
+      if (index === 0) return (points[1]?.y ?? points[0].y) - points[0].y;
+      if (index === values.length - 1) return points[index].y - points[index - 1].y;
+      const previous = points[index].y - points[index - 1].y;
+      const next = points[index + 1].y - points[index].y;
+      return previous * next <= 0 ? 0 : (previous + next) / 2;
+    });
+    const curveSegments = points.slice(0, -1).map((point, index) => {
+      const next = points[index + 1];
+      const dx = (next.x - point.x) / 3;
+      return `C ${point.x + dx},${point.y + slopes[index] / 3} ${next.x - dx},${next.y - slopes[index + 1] / 3} ${next.x},${next.y}`;
+    });
+    const linePath = `M ${points[0].x},${points[0].y} ${curveSegments.join(' ')}`;
+    return {
+      linePath,
+      areaPath: `${linePath} L ${points[points.length - 1].x},28 L ${points[0].x},28 Z`,
+    };
+  }, [completedTrips]);
+
   // Date Filter Predicate
   const matchesDateFilter = (trip: FirestoreTrip): boolean => {
     if (dateFilter === 'ALL') return true;
@@ -508,7 +544,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
       if (!matchesDateFilter(t)) return false;
 
       // 3. Search Query
-      const q = (searchQuery || globalSearchQuery).trim().toLowerCase();
+      const q = globalSearchQuery.trim().toLowerCase();
       if (q) {
         const matchId = t.trip_id.toLowerCase().includes(q);
         const matchCustomer =
@@ -531,7 +567,6 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
     dateFilter,
     appliedCustomStartDate,
     appliedCustomEndDate,
-    searchQuery,
     globalSearchQuery,
   ]);
 
@@ -884,6 +919,151 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
     URL.revokeObjectURL(downloadUrl);
   };
 
+  const exportToPDF = async () => {
+    const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+    const hasUnicodeFont = await loadReceiptFont(pdf);
+    const reportFont = hasUnicodeFont ? 'NotoSansTamil' : 'helvetica';
+    const setReportFont = (style: 'normal' | 'bold' = 'normal') => {
+      pdf.setCharSpace(0);
+      pdf.setFont(reportFont, style);
+    };
+    const pageWidth = 297;
+    const margin = 10;
+    const tableWidth = pageWidth - margin * 2;
+    const columns = [
+      { label: 'Trip ID', width: 20, value: (t: FirestoreTrip) => t.trip_id.replace(/^TRIP-?/, '') },
+      { label: 'Date', width: 25, value: (t: FirestoreTrip) => new Date(t.created_at).toLocaleDateString('en-IN') },
+      { label: 'Customer', width: 28, value: (t: FirestoreTrip) => t.customer_name || 'N/A' },
+      { label: 'Driver', width: 28, value: (t: FirestoreTrip) => t.driver_name || 'Unassigned' },
+      { label: 'Vehicle No.', width: 24, value: (t: FirestoreTrip) => t.vehicle_number || 'N/A' },
+      { label: 'Pickup', width: 44, value: (t: FirestoreTrip) => getTripPickupLocation(t) },
+      { label: 'Drop', width: 44, value: (t: FirestoreTrip) => getTripDropLocation(t) },
+      { label: 'Distance', width: 20, value: (t: FirestoreTrip) => { const distance = getTripDistance(t); return distance == null ? 'N/A' : `${distance.toFixed(2)} km`; } },
+      { label: 'Fare', width: 22, value: (t: FirestoreTrip) => formatAmount(getTripFare(t)) },
+      { label: 'Status', width: 22, value: (t: FirestoreTrip) => t.status.replace('_', ' ') },
+    ];
+    const totalTrips = filteredTrips.length;
+    const completedCount = filteredTrips.filter((t) => t.status === 'COMPLETED').length;
+    const cancelledCount = filteredTrips.filter((t) => t.status === 'CANCELLED').length;
+    const totalRevenue = filteredTrips.reduce((total, t) => total + (Number(getTripFare(t)) || 0), 0);
+    const cardGap = 4;
+    const cardWidth = (tableWidth - cardGap * 3) / 4;
+    const drawReportHeader = () => {
+      setReportFont('bold');
+      pdf.setFontSize(17);
+      pdf.setTextColor(17, 24, 39);
+      pdf.text('TRUSTY YELLOW CABS', margin, 15);
+      setReportFont();
+      pdf.setFontSize(10);
+      pdf.setTextColor(55, 65, 81);
+      pdf.text('Trip Management & Logs — Filtered Trip Report', margin, 22);
+      pdf.setFontSize(10);
+      pdf.setTextColor(17, 24, 39);
+      pdf.text(`Generated: ${new Date().toLocaleString('en-IN')}`, pageWidth - margin, 15, { align: 'right' });
+      pdf.setDrawColor(156, 163, 175);
+      pdf.setLineWidth(0.35);
+      pdf.line(margin, 27, pageWidth - margin, 27);
+
+      const cards = [
+        ['Total Trips', String(totalTrips)],
+        ['Completed', String(completedCount)],
+        ['Cancelled', String(cancelledCount)],
+        ['Total Revenue', formatAmount(totalRevenue)],
+      ];
+      cards.forEach(([label, value], index) => {
+        const x = margin + index * (cardWidth + cardGap);
+        pdf.setFillColor(255, 255, 255);
+        pdf.setDrawColor(156, 163, 175);
+        pdf.setLineWidth(0.3);
+        pdf.roundedRect(x, 34, cardWidth, 21, 2, 2, 'FD');
+        setReportFont();
+        pdf.setFontSize(9);
+        pdf.setTextColor(17, 24, 39);
+        pdf.text(label, x + 6, 41);
+        setReportFont('bold');
+        pdf.setFontSize(index === 3 ? 14 : 15);
+        pdf.text(value, x + 6, 50);
+      });
+    };
+    const drawTableHeader = (y: number) => {
+      let x = margin;
+      columns.forEach((column) => {
+        pdf.setFillColor(243, 244, 246);
+        pdf.setDrawColor(209, 213, 219);
+        pdf.setLineWidth(0.25);
+        pdf.rect(x, y, column.width, 9, 'FD');
+        setReportFont('bold');
+        pdf.setFontSize(7.5);
+        pdf.setTextColor(17, 24, 39);
+        pdf.text(column.label, x + 2, y + 6);
+        x += column.width;
+      });
+    };
+    const drawTable = (startY: number): number => {
+      let y = startY;
+      drawTableHeader(y);
+      y += 9;
+      filteredTrips.forEach((trip) => {
+        const cells = columns.map((column) => pdf.splitTextToSize(String(column.value(trip)), column.width - 4));
+        const rowHeight = Math.max(9, ...cells.map((cell) => cell.length * 3.7 + 3));
+        if (y + rowHeight > 194) {
+          pdf.addPage();
+          drawReportHeader();
+          y = 67;
+          drawTableHeader(y);
+          y += 9;
+        }
+        let x = margin;
+        cells.forEach((cell, cellIndex) => {
+          const column = columns[cellIndex];
+          pdf.setFillColor(255, 255, 255);
+          pdf.setDrawColor(209, 213, 219);
+          pdf.setLineWidth(0.25);
+          pdf.rect(x, y, column.width, rowHeight, 'FD');
+          setReportFont();
+          pdf.setFontSize(7.5);
+          pdf.setTextColor(17, 24, 39);
+          const align = column.label === 'Distance' || column.label === 'Fare' ? 'right' : 'left';
+          const textX = align === 'right' ? x + column.width - 2 : x + 2;
+          pdf.text(cell, textX, y + 4.8, { align, lineHeightFactor: 1.1 });
+          x += column.width;
+        });
+        y += rowHeight;
+      });
+      return y;
+    };
+    drawReportHeader();
+    let tableEnd = 67;
+    if (filteredTrips.length) {
+      tableEnd = drawTable(tableEnd);
+    } else {
+      setReportFont();
+      pdf.setFontSize(10);
+      pdf.setTextColor(75, 85, 99);
+      pdf.text('No trips match the selected filters.', margin, tableEnd + 8);
+      tableEnd += 18;
+    }
+    if (tableEnd + 18 > 200) {
+      pdf.addPage();
+      drawReportHeader();
+      tableEnd = 67;
+    }
+    const summaryY = tableEnd + 6;
+    pdf.setFillColor(243, 244, 246);
+    pdf.setDrawColor(209, 213, 219);
+    pdf.setLineWidth(0.3);
+    pdf.roundedRect(margin, summaryY, tableWidth, 11, 1.5, 1.5, 'FD');
+    setReportFont('bold');
+    pdf.setFontSize(9);
+    pdf.setTextColor(17, 24, 39);
+    pdf.text(`Total Trips: ${totalTrips}   |   Completed: ${completedCount}   |   Cancelled: ${cancelledCount}`, margin + 6, summaryY + 7);
+    pdf.text(`Total Revenue: ${formatAmount(totalRevenue)}`, pageWidth - margin - 6, summaryY + 7, { align: 'right' });
+    const filename = `TrustyYellowCabs_Trip_Report_${new Date().toISOString().slice(0, 10)}.pdf`;
+    const url = URL.createObjectURL(pdf.output('blob'));
+    const link = document.createElement('a'); link.href = url; link.download = filename; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const getStatusBadge = (status: string) => {
     const label = status === 'IN_PROGRESS' ? 'ON RIDE' : status.replace('_', ' ');
     const color =
@@ -941,13 +1121,57 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
             className="min-h-10 flex-1 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800 sm:flex-none"
             title="Export filtered records to CSV"
           >
-            <span>Export</span>
+            <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={exportToPDF}
+            className="min-h-10 flex-1 rounded-xl bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400 sm:flex-none"
+            title="Export filtered records to PDF"
+          >
+            <span>Export PDF</span>
           </button>
         </div>
       </div>
 
+      {/* Responsive KPI Overview Cards */}
+      <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="rounded-[20px] bg-white p-4 shadow-[0_4px_16px_rgba(15,23,42,0.06)]">
+          <p className="text-sm font-semibold text-slate-900">Total Revenue</p>
+          <p className="mt-2 text-2xl font-bold leading-none text-emerald-600 tabular-nums">₹{totalRevenue.toLocaleString()}</p>
+          <div className="mt-4 h-28 w-full overflow-hidden rounded-lg bg-emerald-50/70">
+            {mobileRevenueChart.linePath ? (
+              <svg viewBox="0 0 100 28" preserveAspectRatio="none" className="h-full w-full" role="img" aria-label="Revenue trend from completed trips">
+                <path d={mobileRevenueChart.areaPath} fill="rgba(16,185,129,0.08)" stroke="none" />
+                <path d={mobileRevenueChart.linePath} fill="none" stroke="#16865e" strokeWidth="0.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-slate-500">No completed trip data</div>
+            )}
+          </div>
+          <p className="mt-2 text-xs text-slate-500">Completed trip revenue trend</p>
+        </div>
+
+        <div className="rounded-[20px] bg-white p-4 shadow-[0_4px_16px_rgba(15,23,42,0.06)]">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <p className="text-sm text-slate-600">Completed Trips</p>
+              <p className="mt-2 text-xl font-bold text-slate-950 tabular-nums">{completedTrips.length}</p>
+            </div>
+            <div>
+              <p className="text-sm text-slate-600">On Ride</p>
+              <p className="mt-2 text-xl font-bold text-slate-950 tabular-nums">{inProgressTrips.length}</p>
+            </div>
+          </div>
+          <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-4">
+            <p className="text-sm font-semibold text-slate-900">Average Fare</p>
+            <p className="text-lg font-bold text-emerald-600 tabular-nums">₹{avgFare}</p>
+          </div>
+        </div>
+      </div>
+
       {/* KPI Overview Cards */}
-      <div className="grid w-full min-w-0 grid-cols-2 gap-2.5 sm:gap-3 min-[768px]:max-[1024px]:grid-cols-4 lg:grid-cols-4">
+      <div className="hidden">
         {/* Total Ledger Fares */}
         <div className="flex min-h-24 min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 sm:min-h-28 sm:p-4">
           <div className="flex min-w-0 items-center justify-between gap-1.5 sm:gap-2">
@@ -1006,11 +1230,11 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
       </div>
 
       {/* Modern Filter Toolbar: Date Wise Search (Day, Week, Month, Custom) + Status Tabs */}
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+      <div className="space-y-3">
         {/* ===================== MOBILE DEDICATED LAYOUT (< sm) ===================== */}
-        <div className="sm:hidden space-y-3">
+        <div className="min-w-0 overflow-hidden px-3 pb-4 sm:hidden space-y-4">
           {/* Mobile view controls */}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-xs font-bold text-slate-900">Trips</span>
               {isCustomDateReady && (
@@ -1020,13 +1244,13 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex min-w-0 shrink-0 items-center gap-1.5">
               {/* Clear Local Storage & Export CSV Buttons */}
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setIsClearStorageModalOpen(true)}
-                  className="min-h-9 rounded-lg border border-rose-200/90 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100"
+                  className="min-h-9 rounded-lg border border-rose-200 bg-rose-50 px-1.5 py-1 text-[10px] font-bold text-rose-700 transition hover:bg-rose-100"
                   title="Clear Local Storage (Backend safe)"
                 >
                   <span>Clean</span>
@@ -1035,44 +1259,27 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                 <button
                   type="button"
                   onClick={exportToCSV}
-                  className="min-h-9 rounded-lg bg-slate-900 px-2 py-1 text-[11px] font-bold text-white transition hover:bg-slate-800"
+                  className="min-h-9 rounded-lg bg-slate-900 px-1.5 py-1 text-[10px] font-bold text-white transition hover:bg-slate-800"
                   title="Export filtered records to CSV"
                 >
-                  <span>Export</span>
+                  <span>Export CSV</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={exportToPDF}
+                  className="min-h-9 rounded-lg border border-slate-200 bg-slate-100 px-1.5 py-1 text-[10px] font-bold text-slate-900 transition hover:bg-slate-200"
+                  title="Export filtered records to PDF"
+                >
+                  <span>Export PDF</span>
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Full-width Touch-friendly Search Box */}
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search trip, customer, phone or vehicle"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[44px] transition-all font-medium"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setCurrentPage(1);
-                }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer min-h-[32px] min-w-[32px] flex items-center justify-center active:scale-90 transition"
-                title="Clear search"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Date Filter Segmented Carousel */}
-          <div className="space-y-1.5">
+          {/* Compact mobile filters */}
+          <div className="grid min-w-0 grid-cols-2 gap-[10px]">
+          <div className="min-w-0 space-y-2">
             <div className="flex items-center justify-between px-0.5">
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
                 <span>Date Range</span>
@@ -1081,41 +1288,29 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDatePresetChange('TODAY')}
-                  className="text-[11px] font-bold text-amber-600 hover:text-amber-800 cursor-pointer"
+                  className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 cursor-pointer"
                 >
                   Reset Date
                 </button>
               )}
             </div>
 
-            <div className="flex flex-nowrap gap-1 py-0.5">
-              {[
-                { id: 'TODAY', label: 'Today' },
-                { id: 'WEEK', label: 'This Week' },
-                { id: 'MONTH', label: 'This Month' },
-                { id: 'CUSTOM', label: 'Custom' },
-              ].map((preset) => {
-                const isActive = dateFilter === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    onClick={() => handleDatePresetChange(preset.id as DateFilterPreset)}
-                    className={`min-h-9 min-w-0 flex-1 rounded-lg px-1.5 py-1 text-[10px] font-bold transition-all cursor-pointer select-none whitespace-nowrap ${
-                      isActive
-                        ? 'border border-amber-400 bg-amber-400 text-slate-950'
-                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
-            </div>
+            <select
+              value={dateFilter}
+              onChange={(e) => handleDatePresetChange(e.target.value as DateFilterPreset)}
+              className="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400"
+              aria-label="Date Range"
+            >
+              <option value="TODAY">Today</option>
+              <option value="WEEK">This Week</option>
+              <option value="MONTH">This Month</option>
+              <option value="CUSTOM">Custom</option>
+            </select>
           </div>
 
           {/* Custom Date Range Picker Card (Visible if CUSTOM is selected) */}
           {dateFilter === 'CUSTOM' && (
-            <div className="p-3 bg-amber-50/60 border border-amber-200/90 rounded-xl space-y-2">
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">
@@ -1125,7 +1320,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                     type="date"
                     value={customStartDate}
                     onChange={(e) => handleCustomDateChange('start', e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[38px]"
+                    className="w-full min-h-[38px] rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1136,13 +1331,13 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                     type="date"
                     value={customEndDate}
                     onChange={(e) => handleCustomDateChange('end', e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[38px]"
+                    className="w-full min-h-[38px] rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400"
                   />
                 </div>
               </div>
 
               {customDateError && (
-                <p className="text-[11px] font-medium text-amber-800">{customDateError}</p>
+                <p className="text-[11px] font-medium text-rose-700">{customDateError}</p>
               )}
 
               {(customStartDate || customEndDate) && (
@@ -1150,7 +1345,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                   <button
                     type="button"
                     onClick={clearCustomDateRange}
-                    className="text-[11px] font-bold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-2.5 py-1 rounded-lg cursor-pointer transition active:scale-95"
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:text-slate-900 active:scale-95 cursor-pointer"
                   >
                     Clear Dates
                   </button>
@@ -1159,8 +1354,8 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
             </div>
           )}
 
-          {/* Status Filter Carousel with Count Badges */}
-          <div className="space-y-1.5">
+          {/* Status Filter Dropdown with Counts */}
+          <div className="min-w-0 space-y-2">
             <div className="flex items-center justify-between px-0.5">
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
                 <span>Trip Status</span>
@@ -1169,64 +1364,45 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                 <button
                   type="button"
                   onClick={() => handleStatusFilterChange('ALL')}
-                  className="text-[11px] font-bold text-amber-600 hover:text-amber-800 cursor-pointer"
+                  className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 cursor-pointer"
                 >
                   Reset Status
                 </button>
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5 py-0.5">
-              {[
-                { key: 'ALL', label: 'All Trips', dot: '' },
-                { key: 'COMPLETED', label: 'Completed', dot: 'bg-emerald-500' },
-                { key: 'IN_PROGRESS', label: 'On Ride', dot: 'bg-purple-500' },
-                { key: 'ACCEPTED', label: 'Accepted', dot: 'bg-sky-500' },
-                { key: 'OPEN', label: 'Open', dot: 'bg-amber-500' },
-                { key: 'CANCELLED', label: 'Cancelled', dot: 'bg-slate-400' },
-              ].map((st) => {
-                const count =
-                  st.key === 'ALL'
-                    ? trips.length
-                    : trips.filter((t) => t.status === st.key).length;
-                const isActive = selectedStatus === st.key;
-                return (
-                  <button
-                    key={st.key}
-                    onClick={() => handleStatusFilterChange(st.key)}
-                    className={`flex min-h-9 w-full items-center justify-center gap-1 rounded-lg px-1 py-1 text-[11px] font-semibold transition-all cursor-pointer select-none ${
-                      isActive
-                        ? 'border border-amber-400 bg-amber-400 text-slate-950'
-                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span>{st.label}</span>
-                    <span className="text-[11px] font-medium tabular-nums whitespace-nowrap">
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <select
+              value={selectedStatus}
+              onChange={(e) => handleStatusFilterChange(e.target.value)}
+              className="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400"
+              aria-label="Trip Status"
+            >
+              <option value="ALL">All Trips ({trips.length})</option>
+              <option value="COMPLETED">Completed ({trips.filter((t) => t.status === 'COMPLETED').length})</option>
+              <option value="IN_PROGRESS">On Ride ({trips.filter((t) => t.status === 'IN_PROGRESS').length})</option>
+              <option value="ACCEPTED">Accepted ({trips.filter((t) => t.status === 'ACCEPTED').length})</option>
+              <option value="OPEN">Open ({trips.filter((t) => t.status === 'OPEN').length})</option>
+              <option value="CANCELLED">Cancelled ({trips.filter((t) => t.status === 'CANCELLED').length})</option>
+            </select>
+          </div>
           </div>
 
           {/* Reset All Filters Bar (When active) */}
-          {(selectedStatus !== 'ALL' || dateFilter !== 'TODAY' || searchQuery || customStartDate || customEndDate) && (
+          {(selectedStatus !== 'ALL' || dateFilter !== 'TODAY' || customStartDate || customEndDate) && (
             <button
               onClick={() => {
                 setSelectedStatus('ALL');
                 setDateFilter('TODAY');
                 setAppliedCustomStartDate('');
                 setAppliedCustomEndDate('');
-                setSearchQuery('');
                 setCustomStartDate('');
                 setCustomEndDate('');
                 setCurrentPage(1);
               }}
-              className="w-full text-xs font-bold text-amber-950 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 border border-amber-300 px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 min-h-[44px] active:scale-95 cursor-pointer transition shadow-2xs"
+              className="min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 cursor-pointer"
               title="Reset All Filters to Default"
             >
-              <span>Reset All Filters</span>
+              <span>Showing {visibleFilteredTrips.length} trips · Reset Filters</span>
             </button>
           )}
         </div>
@@ -1234,7 +1410,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
         {/* ===================== DESKTOP / TABLET LAYOUT (sm+) ===================== */}
         <div className="hidden sm:block space-y-4">
           {/* Date Filter Selection Row */}
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 pb-3 border-b border-slate-200">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-xs font-bold text-slate-700 flex items-center gap-1 mr-1">
                 <span>Date Filter:</span>
@@ -1253,7 +1429,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                   onClick={() => handleDatePresetChange(preset.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
                     dateFilter === preset.id
-                      ? 'border border-amber-400 bg-amber-400 text-slate-950'
+                      ? 'border border-slate-900 bg-slate-900 text-white'
                       : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
@@ -1286,7 +1462,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                 </div>
 
                 {customDateError && (
-                  <p className="w-full text-[11px] font-medium text-amber-800">{customDateError}</p>
+                    <p className="w-full text-[11px] font-medium text-rose-700">{customDateError}</p>
                 )}
 
                 {(customStartDate || customEndDate) && (
@@ -1304,7 +1480,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
           {/* Status Filter Tabs & Search Bar Row */}
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             {/* Status Tabs with count badges */}
-            <div className="flex flex-wrap items-center gap-2 pb-1 md:pb-0">
+            <div className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto pb-1 md:pb-0">
               {[
                 { key: 'ALL', label: 'All Trips' },
                 { key: 'COMPLETED', label: 'Completed' },
@@ -1321,10 +1497,10 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                   <button
                     key={st.key}
                     onClick={() => handleStatusFilterChange(st.key)}
-                    className={`flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                    className={`flex min-h-9 items-center gap-2 rounded-none border-b-2 px-2.5 py-1.5 text-xs transition cursor-pointer whitespace-nowrap ${
                       selectedStatus === st.key
-                        ? 'border border-amber-400 bg-amber-400 text-slate-950'
-                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                        ? 'border-slate-900 font-bold text-slate-950'
+                        : 'border-transparent font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900'
                     }`}
                   >
                     <span>{st.label}</span>
@@ -1336,47 +1512,20 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
               })}
             </div>
 
-            {/* Search Box & Reset on Desktop */}
-            <div className="flex items-center gap-2">
-              <div className="relative w-full md:w-64">
-                <input
-                  type="text"
-                  placeholder="Search trip, customer, phone or vehicle"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setCurrentPage(1);
-                    }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
-                    title="Clear search"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {(selectedStatus !== 'ALL' || dateFilter !== 'TODAY' || searchQuery || customStartDate || customEndDate) && (
+            {/* Reset on Desktop; search remains in the page header */}
+            <div className="flex items-center justify-end gap-2">
+              {(selectedStatus !== 'ALL' || dateFilter !== 'TODAY' || customStartDate || customEndDate) && (
                 <button
                   onClick={() => {
                     setSelectedStatus('ALL');
                     setDateFilter('TODAY');
                     setAppliedCustomStartDate('');
                     setAppliedCustomEndDate('');
-                    setSearchQuery('');
                     setCustomStartDate('');
                     setCustomEndDate('');
                     setCurrentPage(1);
                   }}
-                  className="text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1 active:scale-95 shrink-0"
+                  className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 cursor-pointer"
                   title="Reset All Active Filters"
                 >
                   <span>Reset</span>
@@ -1388,7 +1537,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
       </div>
 
       {/* Main Trip Records Container */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div>
         {visibleFilteredTrips.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 px-4 py-8 text-center sm:py-10">
             <h4 className="text-sm font-black text-slate-900">No matching trips found</h4>
@@ -1398,7 +1547,6 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                 setDateFilter('TODAY');
                 setAppliedCustomStartDate('');
                 setAppliedCustomEndDate('');
-                setSearchQuery('');
                 setCustomStartDate('');
                 setCustomEndDate('');
                 setCurrentPage(1);
@@ -1410,7 +1558,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
           </div>
         ) : true ? (
           /* Cards Grid View (Responsive & Touch-Friendly) */
-          <div className="grid grid-cols-1 gap-4 bg-slate-50/50 p-2 sm:p-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {paginatedTrips.map((t) => {
               const driverForTrip = getDriverForTrip(t);
               const createdAt = new Date(t.created_at);
@@ -1502,7 +1650,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                         {expandedCompletedTripId === tripKey ? 'Hide Details' : 'View Details'}
                       </button>
                       {expandedCompletedTripId === tripKey && (
-                        <section className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-[13px] text-slate-800" aria-label="Completed trip receipt details">
+                        <section className="mt-3 rounded-xl border border-slate-200 bg-white p-4 text-[13px] text-slate-800 shadow-sm" aria-label="Completed trip receipt details">
                           <div className="grid grid-cols-1 gap-x-5 gap-y-2 sm:grid-cols-2">
                             <div><span className="font-medium text-slate-500">Trip ID</span><p className="font-semibold">{t.trip_id}</p></div>
                             <div><span className="font-medium text-slate-500">Customer</span><p className="font-semibold">{t.customer_name || '—'}</p></div>
@@ -1859,7 +2007,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
       {/* Delete Trip Confirmation Modal */}
       {tripToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
@@ -1870,7 +2018,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
               </div>
             </div>
 
-            <div className="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">
               <div className="text-sm font-bold text-slate-900 flex items-center justify-between">
                 <span>Trip #{tripToDelete.trip_id.replace(/^TRIP-?/, '')}</span>
                 <span className="font-mono text-xs font-bold text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200">
@@ -1998,7 +2146,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                   onClick={() => setFeeStep(1)}
                   className={`flex min-h-10 items-center justify-center rounded-lg border px-2 text-xs font-bold transition cursor-pointer ${
                     feeStep === 1
-                      ? 'border-amber-500 bg-amber-500 text-slate-950'
+                      ? 'border-slate-900 bg-slate-900 text-white'
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
@@ -2010,7 +2158,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                   onClick={() => setFeeStep(2)}
                   className={`flex min-h-10 items-center justify-center rounded-lg border px-2 text-xs font-bold transition cursor-pointer ${
                     feeStep === 2
-                      ? 'border-amber-500 bg-amber-500 text-slate-950'
+                      ? 'border-slate-900 bg-slate-900 text-white'
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
@@ -2022,7 +2170,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                   onClick={() => setFeeStep(3)}
                   className={`flex min-h-10 items-center justify-center rounded-lg border px-2 text-xs font-bold transition cursor-pointer ${
                     feeStep === 3
-                      ? 'border-amber-500 bg-amber-500 text-slate-950'
+                      ? 'border-slate-900 bg-slate-900 text-white'
                       : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                   }`}
                 >
@@ -2242,7 +2390,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                     <button
                       type="button"
                       onClick={() => setFeeStep((prev) => (prev + 1) as 2 | 3)}
-                      className="min-h-11 rounded-lg bg-amber-500 px-4 text-slate-950 font-black text-xs transition hover:bg-amber-400 cursor-pointer"
+                      className="min-h-11 rounded-lg bg-slate-900 px-4 text-white font-black text-xs transition hover:bg-slate-700 cursor-pointer"
                     >
                       Next
                     </button>
@@ -2251,7 +2399,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                       type="button"
                       disabled={isSavingFee}
                       onClick={handleSaveDriverFee}
-                      className="min-h-11 rounded-lg bg-amber-500 px-4 text-slate-950 font-black text-xs transition hover:bg-amber-400 cursor-pointer disabled:opacity-50"
+                      className="min-h-11 rounded-lg bg-slate-900 px-4 text-white font-black text-xs transition hover:bg-slate-700 cursor-pointer disabled:opacity-50"
                     >
                       {isSavingFee ? (
                         <>

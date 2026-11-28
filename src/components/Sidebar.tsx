@@ -89,7 +89,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   return (
-    <aside className="w-64 bg-white text-slate-700 border-r border-slate-200/80 flex flex-col justify-between h-screen sticky top-0 shrink-0 select-none z-30 hidden lg:flex shadow-xs">
+    <aside className="w-64 bg-white text-slate-700 border-r border-slate-200 flex flex-col justify-between shrink-0 select-none z-30 hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:h-[100dvh] lg:max-h-[100dvh]">
       {/* Brand Header */}
       <div>
         <div className="p-5 border-b border-slate-100">
@@ -102,7 +102,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Quick Dispatch Action Button */}
           <button
             onClick={onOpenNewTripModal}
-            className="w-full mt-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold py-2.5 px-3.5 rounded-lg text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 active:bg-slate-950 cursor-pointer"
           >
             <Zap className="w-4 h-4 fill-current" />
             <span>+ Quick Dispatch Ride</span>
@@ -123,12 +123,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => setActiveTab(item.id)}
                 className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs transition-all cursor-pointer group ${
                   isActive
-                    ? 'bg-indigo-600 text-white font-semibold shadow-xs'
+                    ? 'bg-slate-100 text-slate-900 font-semibold'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium'
                 }`}
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span className={`shrink-0 ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-indigo-600'}`}>
+                  <span className={`shrink-0 ${isActive ? 'text-slate-900' : 'text-slate-400 group-hover:text-slate-700'}`}>
                     {item.icon}
                   </span>
                   <span className="min-w-0 break-words text-left leading-tight">{item.label}</span>
@@ -137,7 +137,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {item.badge && (
                   <span
                     className={`text-[10px] px-2 py-0.5 rounded-full shrink-0 ${
-                      isActive ? 'bg-white/20 text-white font-medium' : (item.badgeColor || 'bg-slate-100 text-slate-600 font-medium')
+                      isActive ? 'bg-white text-slate-700 font-semibold' : (item.badgeColor || 'bg-slate-100 text-slate-600 font-medium')
                     }`}
                   >
                     {item.badge}
@@ -154,7 +154,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs transition-all cursor-pointer group text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="text-slate-400 group-hover:text-indigo-600">
+                <span className="text-slate-400 group-hover:text-slate-700">
                   <Settings className="w-4 h-4" />
                 </span>
                 <span className="truncate">Settings</span>
@@ -196,8 +196,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Bottom User & Settings Card (Image 2 style) */}
-      <div className="p-3 border-t border-slate-100 bg-slate-50/50">
-        <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2">
+      <div className="border-t border-slate-100 p-3">
+        <div className="flex items-center justify-between gap-2 rounded-lg px-2 py-2">
           <div
             onClick={onOpenAdminPermissionsModal}
             className="flex items-center min-w-0 cursor-pointer hover:opacity-80 transition"

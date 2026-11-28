@@ -107,8 +107,8 @@ export const CustomerTrackingModal: React.FC<CustomerTrackingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-50 text-slate-900">
-      <div className="mx-auto min-h-[100dvh] w-full max-w-3xl min-[768px]:max-[1024px]:max-w-2xl lg:max-w-4xl">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-100 text-slate-900">
+      <div className="mx-auto min-h-[100dvh] w-full max-w-5xl">
         {/* Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
           <div className="flex items-center gap-2.5">
@@ -130,9 +130,9 @@ export const CustomerTrackingModal: React.FC<CustomerTrackingModalProps> = ({
         </div>
 
         {/* Scrollable Body */}
-        <div className="space-y-5 px-4 py-5 sm:px-6 sm:py-6">
+        <div className="grid grid-cols-1 gap-4 p-4 sm:p-6 lg:grid-cols-2">
           {/* Trip Summary Card */}
-          <div className="space-y-2 border-b border-slate-200 pb-3 text-sm">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm sm:p-5">
             <div className="hidden flex items-center justify-between pb-2 border-b border-slate-200/80">
               <span className="font-bold text-slate-900">Trip Overview</span>
               <span
@@ -152,23 +152,23 @@ export const CustomerTrackingModal: React.FC<CustomerTrackingModalProps> = ({
               </span>
             </div>
 
-            <div className="divide-y divide-slate-100 text-[11px]">
-              <div className="flex items-start justify-between gap-4 py-2 first:pt-0">
+            <div className="mt-4 space-y-3 text-sm">
+              <div className="flex items-start justify-between gap-4">
                 <span className="text-slate-500">Driver</span>
                 <strong className="text-slate-900 text-right break-words">{driverName}</strong>
               </div>
               {trip.vehicle_number || assignedDriver?.vehicle_number ? (
-                <div className="flex items-start justify-between gap-4 py-2">
+                <div className="flex items-start justify-between gap-4">
                   <span className="text-slate-500">Vehicle</span>
                   <strong className="text-slate-900 font-mono text-right break-words">{vehicleNumber}</strong>
                 </div>
               ) : null}
-              <div className="flex flex-col gap-1 py-2">
+              <div className="flex flex-col gap-1 border-t border-slate-200 pt-4">
                 <span className="text-slate-500">Pickup</span>
                 <span className="text-slate-900 font-medium break-words">{trip.pickup_location || 'Not provided'}</span>
               </div>
               {trip.drop_location ? (
-                <div className="flex flex-col gap-1 py-2">
+                <div className="flex flex-col gap-1">
                   <span className="text-slate-500">Drop</span>
                   <span className="text-slate-900 font-medium break-words">{trip.drop_location}</span>
                 </div>
@@ -179,17 +179,21 @@ export const CustomerTrackingModal: React.FC<CustomerTrackingModalProps> = ({
           {/* Core Feature Status */}
           {!isTrackingActive ? (
             /* STATE 1: Link Not Generated Yet */
-            <div className="border-t border-slate-200 pt-4 space-y-3">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-base font-semibold text-slate-900">Customer Tracking Link</h2>
+                <span className="text-sm font-medium text-slate-500">Inactive</span>
+              </div>
               {isTripFinished ? (
-                <div className="text-xs text-slate-600 font-medium">
+                <div className="mt-4 text-sm leading-6 text-slate-600">
                   This trip is already {trip.status.toLowerCase()}. Tracking links cannot be generated for completed or cancelled trips.
                 </div>
               ) : (
-                <div className="pt-1">
+                <div className="mt-4">
                   <button
                     onClick={handleGenerate}
                     disabled={isGenerating}
-                    className="w-full min-h-[46px] px-4 bg-[#FF9800] hover:bg-[#e68900] active:bg-[#cc7a00] text-white font-bold rounded-lg transition cursor-pointer text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="min-h-11 w-full rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isGenerating ? 'Generating Secure Token...' : 'Generate Customer Tracking Link'}
                   </button>
@@ -198,34 +202,27 @@ export const CustomerTrackingModal: React.FC<CustomerTrackingModalProps> = ({
             </div>
           ) : (
             /* STATE 2: Link is Active */
-            <div className="border-t border-slate-200 pt-4 space-y-5">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
               {/* Active Status Banner */}
-              <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-black uppercase tracking-wider text-emerald-800">
-                      Tracking Link Active
-                    </span>
-                  </div>
-                </div>
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                <h2 className="text-base font-semibold text-slate-900">Customer Tracking Link</h2>
+                <span className="text-sm font-medium text-emerald-600">Active</span>
               </div>
 
               {/* Secure Token & URL Box */}
               <div className="space-y-2">
-                <label className="block text-sm font-bold text-slate-900">
-                  Customer Tracking Link
-                </label>
                 <div className="space-y-2">
-                  <input
-                    type="text"
-                    readOnly
-                    value={liveLink}
+                  <div
+                    role="textbox"
                     aria-label="Tracking Link"
-                    className="w-full min-w-0 bg-white border border-slate-300 rounded-lg px-3 py-3 text-xs font-mono text-slate-800 focus:outline-hidden focus:border-orange-400 select-all"
-                  />
+                    tabIndex={0}
+                    className="w-full min-w-0 break-all rounded-lg border border-slate-200 bg-slate-100 px-3 py-3 text-xs font-mono leading-5 text-slate-800 outline-none"
+                  >
+                    {liveLink}
+                  </div>
                   <button
                     onClick={() => copyToClipboard(liveLink)}
-                    className="w-full min-h-[46px] bg-[#FF9800] hover:bg-[#e68900] active:bg-[#cc7a00] text-white font-bold px-4 py-2 rounded-lg transition cursor-pointer"
+                    className="min-h-11 w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
                   >
                     {copiedLink ? 'Copied!' : 'Copy Link'}
                   </button>
@@ -242,7 +239,7 @@ export const CustomerTrackingModal: React.FC<CustomerTrackingModalProps> = ({
                   {/* WhatsApp */}
                   <button
                     onClick={openWhatsApp}
-                    className="min-h-[46px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition cursor-pointer"
+                    className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-emerald-600 transition hover:bg-slate-50"
                   >
                     WhatsApp
                   </button>
@@ -250,7 +247,7 @@ export const CustomerTrackingModal: React.FC<CustomerTrackingModalProps> = ({
                   {/* SMS */}
                   <button
                     onClick={openSms}
-                    className="min-h-[46px] px-3 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm transition cursor-pointer"
+                    className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 transition hover:bg-slate-50"
                   >
                     SMS
                   </button>
@@ -272,7 +269,7 @@ export const CustomerTrackingModal: React.FC<CustomerTrackingModalProps> = ({
                       window.open(liveLink, '_blank');
                     }
                   }}
-                  className="min-h-[46px] px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm transition cursor-pointer border border-slate-300"
+                  className="min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 transition hover:bg-slate-50"
                 >
                   Preview Customer View
                 </button>
@@ -281,7 +278,7 @@ export const CustomerTrackingModal: React.FC<CustomerTrackingModalProps> = ({
                 {!showRevokeConfirm ? (
                   <button
                     onClick={() => setShowRevokeConfirm(true)}
-                    className="min-h-[46px] px-3 rounded-lg bg-white hover:bg-rose-50 text-rose-700 font-bold text-sm transition cursor-pointer border border-rose-300"
+                    className="min-h-11 w-full rounded-lg border border-rose-200 bg-rose-50 px-3 text-sm font-medium text-rose-600 transition hover:bg-rose-100"
                   >
                     Disable Link
                   </button>

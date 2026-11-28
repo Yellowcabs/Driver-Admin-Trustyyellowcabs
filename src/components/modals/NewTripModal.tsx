@@ -616,7 +616,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-50"
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-100"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           // If user has already entered ride info, don't close on accidental backdrop click
@@ -666,10 +666,10 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
 
         {/* Quick Paste Booking Drawer */}
         {isPasteDrawerOpen && (
-          <div className="mx-4 sm:mx-6 mt-3 p-4 bg-amber-50/70 border-2 border-amber-300/80 rounded-2xl space-y-3 animate-in fade-in slide-in-from-top-2 min-[768px]:max-[1024px]:mx-auto min-[768px]:max-[1024px]:w-full min-[768px]:max-[1024px]:max-w-2xl lg:mx-auto lg:w-full lg:max-w-3xl">
+          <div className="mx-4 sm:mx-6 mt-3 p-4 bg-white border border-slate-200 rounded-2xl space-y-3 animate-in fade-in slide-in-from-top-2 min-[768px]:max-[1024px]:mx-auto min-[768px]:max-[1024px]:w-full min-[768px]:max-[1024px]:max-w-2xl lg:mx-auto lg:w-full lg:max-w-3xl">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-600" />
+                <Sparkles className="w-4 h-4 text-slate-500" />
                 <h4 className="text-xs font-bold text-slate-900">
                   Paste Booking Details (From Email, Website or WhatsApp)
                 </h4>
@@ -684,7 +684,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                     }
                   } catch {}
                 }}
-                className="text-[11px] font-bold text-amber-800 hover:text-amber-950 flex items-center gap-1 bg-amber-100 hover:bg-amber-200/80 px-2.5 py-1 rounded-lg transition cursor-pointer"
+                className="text-[11px] font-bold text-slate-700 hover:text-slate-950 flex items-center gap-1 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition cursor-pointer"
               >
                 <ClipboardPaste className="w-3 h-3" />
                 <span>Paste Clipboard</span>
@@ -696,7 +696,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
               value={pastedText}
               onChange={(e) => setPastedText(e.target.value)}
               placeholder="Paste booking text here (e.g. Pickup, Drop, Phone, Vehicle, Fare)..."
-              className="w-full bg-white border border-amber-200 rounded-xl p-3 text-xs font-mono text-slate-900 outline-none focus:ring-2 focus:ring-amber-500/20 resize-none shadow-2xs"
+              className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs font-mono text-slate-900 outline-none focus:ring-2 focus:ring-slate-400/20 resize-none"
             />
 
             <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -723,7 +723,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                     setPastedText('');
                     setIsPasteDrawerOpen(false);
                   }}
-                  className="px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl shadow-xs transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-1.5 bg-slate-900 hover:bg-slate-700 text-white font-bold text-xs rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5"
                 >
                   <Check className="w-3.5 h-3.5 stroke-[3]" />
                   <span>Auto-Fill Form</span>
@@ -785,9 +785,9 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                   onClick={() => setMobileStep(step as 1 | 2 | 3 | 4)}
                   className={`min-w-0 border-b-2 px-1 py-1.5 transition flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer ${
                     isActive
-                      ? 'border-amber-500 text-slate-950 font-bold'
+                      ? 'border-slate-900 text-slate-900 font-bold'
                       : isCompleted
-                      ? 'border-amber-200 text-slate-950 font-medium hover:text-slate-700'
+                      ? 'border-slate-300 text-slate-900 font-medium hover:text-slate-700'
                       : 'border-transparent text-slate-400 font-medium hover:text-slate-600'
                   }`}
                 >
@@ -842,7 +842,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                   onClick={() => handleTripTypeChange('REGULAR')}
                   className={`min-h-12 w-full rounded-lg border px-3 text-left transition cursor-pointer ${
                     tripType === 'REGULAR'
-                      ? 'border-amber-500 bg-amber-50 text-slate-950 shadow-sm'
+                      ? 'border-slate-900 bg-slate-100 text-slate-900 shadow-sm'
                       : 'border-slate-200 bg-white text-slate-900 hover:border-slate-300'
                   }`}
                 >
@@ -854,7 +854,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                   onClick={() => handleTripTypeChange('PACKAGE')}
                   className={`min-h-12 w-full rounded-lg border px-3 text-left transition cursor-pointer ${
                     tripType === 'PACKAGE'
-                      ? 'border-amber-500 bg-amber-50 text-slate-950 shadow-sm'
+                      ? 'border-slate-900 bg-slate-100 text-slate-900 shadow-sm'
                       : 'border-slate-200 bg-white text-slate-900 hover:border-slate-300'
                   }`}
                 >
@@ -864,7 +864,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
             </div>
 
             {/* SECTION 2: Passenger & Contact Info */}
-            <div className={`rounded-none border-0 bg-transparent p-0 shadow-none space-y-3 lg:order-4 lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white lg:p-4 lg:shadow-sm ${mobileStep === 3 ? 'block' : 'hidden lg:block'}`}>
+            <div className={`rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm space-y-3 lg:order-4 ${mobileStep === 3 ? 'block' : 'hidden lg:block'}`}>
               <div>
                 <h3 className="text-xs sm:text-sm font-bold text-slate-900">
                   Passenger Information
@@ -914,7 +914,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                     <button
                       type="button"
                       onClick={regenerateOtp}
-                      className="min-h-[44px] shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 transition hover:bg-amber-100 active:bg-amber-200 cursor-pointer"
+                      className="min-h-[44px] shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 transition hover:bg-slate-50 active:bg-slate-100 cursor-pointer"
                     >
                       {otp ? 'New' : 'Generate'}
                     </button>
@@ -1119,7 +1119,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
           <div className={`space-y-3.5 sm:space-y-4 xl:space-y-3 lg:col-span-1 lg:order-3 ${mobileStep === 2 ? 'block lg:block' : 'hidden lg:block'}`}>
 
             {/* SECTION 4: Vehicle Category & Pricing */}
-            <div className="rounded-none border-0 bg-transparent p-0 shadow-none space-y-3 lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white lg:p-4 lg:shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm space-y-3">
               <div>
                 <h3 className="text-xs sm:text-sm font-bold text-slate-900">
                   Vehicle & Fare
@@ -1133,7 +1133,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                   <select
                     value={vehicleCategory}
                     onChange={(e) => handleCategoryChange(e.target.value as VehicleCategory)}
-                    className="h-11 w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 pr-10 text-xs font-semibold text-slate-900 shadow-sm transition focus:border-[#FF9800] focus:outline-none focus:ring-2 focus:ring-[#FF9800]/20 sm:text-sm"
+                    className="h-11 w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 pr-10 text-xs font-semibold text-slate-900 transition focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-400/20 sm:text-sm"
                   >
                   <option value="MINI">MINI</option>
                   <option value="SEDAN">SEDAN</option>
@@ -1245,7 +1245,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                         }
                       }}
                       onWheel={(e) => e.currentTarget.blur()}
-                      className="h-11 lg:h-10 w-full rounded-lg border border-amber-200 bg-amber-50/70 px-3 text-xs font-bold text-slate-900 shadow-2xs focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 sm:text-sm"
+                      className="h-11 lg:h-10 w-full rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 text-xs font-bold text-emerald-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 sm:text-sm"
                     />
                   </div>
                 </div>
@@ -1377,7 +1377,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                           }
                         }}
                         onWheel={(e) => e.currentTarget.blur()}
-                        className="h-11 lg:h-10 w-full rounded-lg border border-amber-200 bg-amber-50/70 px-3 text-xs font-bold text-slate-900 shadow-2xs focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 sm:text-sm"
+                        className="h-11 lg:h-10 w-full rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 text-xs font-bold text-emerald-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 sm:text-sm"
                       />
                     </div>
                   </div>
@@ -1423,7 +1423,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
           <div className={`space-y-3.5 sm:space-y-4 xl:space-y-3 lg:col-span-1 lg:order-5 ${mobileStep === 4 ? 'block lg:block' : 'hidden lg:block'}`}>
 
             {/* SECTION 5: Dispatch Mode & Driver Allocation */}
-            <div className="rounded-none border-0 bg-transparent p-0 shadow-none space-y-3.5 lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white lg:p-4 lg:shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-sm space-y-3.5">
               <div>
                 <h3 className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
                    Dispatch
@@ -1436,13 +1436,13 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                   onClick={() => setDispatchType('RADIUS')}
                   className={`p-2.5 sm:p-3 rounded-xl border flex items-center gap-2 sm:gap-2.5 transition cursor-pointer text-left min-h-[58px] ${
                     dispatchType === 'RADIUS'
-                      ? 'bg-amber-50 text-amber-950 border-amber-500 font-bold shadow-xs ring-1 ring-amber-500/15'
+                      ? 'bg-slate-100 text-slate-900 border-slate-900 font-bold'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 font-medium'
                   }`}
                 >
                    <div className="min-w-0">
                     <div className="break-words text-xs font-bold leading-tight">RADIUS GEOFENCE</div>
-                    <div className={`break-words text-[10px] leading-tight ${dispatchType === 'RADIUS' ? 'text-amber-950' : 'text-slate-500'}`}>
+                    <div className={`break-words text-[10px] leading-tight ${dispatchType === 'RADIUS' ? 'text-slate-900' : 'text-slate-500'}`}>
                       Nearby within {radiusKms || 5} km
                     </div>
                   </div>
@@ -1453,7 +1453,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                   onClick={() => setDispatchType('BROADCAST')}
                   className={`p-2.5 sm:p-3 rounded-xl border flex items-center gap-2 sm:gap-2.5 transition cursor-pointer text-left min-h-[58px] ${
                     dispatchType === 'BROADCAST'
-                      ? 'bg-amber-50 text-amber-950 border-amber-500 font-bold shadow-xs ring-1 ring-amber-500/15'
+                      ? 'bg-slate-100 text-slate-900 border-slate-900 font-bold'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 font-medium'
                   }`}
                 >
@@ -1479,7 +1479,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                         onChange={(e) => setRadiusKms(e.target.value)}
                         className="w-14 h-10 text-center font-bold font-mono text-slate-900 border border-slate-300 rounded-lg px-1.5 bg-white text-sm"
                       />
-                      <span className="font-bold text-amber-800">km</span>
+                      <span className="font-bold text-slate-600">km</span>
                     </div>
                   </div>
 
@@ -1491,8 +1491,8 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                         onClick={() => setRadiusKms(String(preset))}
                         className={`min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer text-center border ${
                           Number(radiusKms) === preset
-                            ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs'
-                            : 'bg-white border-slate-200 text-slate-700 hover:bg-amber-50 hover:border-amber-300'
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                         }`}
                       >
                           {preset} km
@@ -1533,7 +1533,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setIsDriverSelectionOpen(true)}
-                        className="min-h-[44px] w-full rounded-xl border border-amber-500 bg-white px-4 text-sm font-bold text-amber-700 transition hover:bg-amber-50 sm:w-auto"
+                        className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-900 transition hover:bg-slate-50 sm:w-auto"
                       >
                         Select Driver
                       </button>
@@ -1644,7 +1644,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                               ? `+91${selectedDriver.mobile_number.replace(/\D/g, '').slice(-10)}`
                               : selectedDriver.mobile_number
                           }`}
-                          className="flex min-h-[42px] items-center justify-center rounded-lg bg-[#009966] px-3 text-xs font-bold text-white transition hover:bg-[#007a52] active:bg-[#006b48]"
+                          className="flex min-h-[42px] items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-900 transition hover:bg-slate-50"
                         >
                           <span>Call Driver</span>
                         </a>
@@ -1679,8 +1679,8 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
               </div>
 
               {/* Total Estimated Fare Box */}
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2">
-                <div className="text-[11px] font-bold uppercase tracking-wide text-amber-800">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
                   Estimated Trip Fare
                 </div>
                 <div className="text-lg font-black text-slate-950">
@@ -1709,7 +1709,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                   type="submit"
                   form="new-trip-form"
                   disabled={isSubmitting}
-                  className="hidden lg:flex w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-bold text-xs shadow-md hover:shadow-lg transition items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="hidden lg:flex w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-700 active:bg-slate-800 text-white font-bold text-xs transition items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" />
                   <span>
@@ -1768,7 +1768,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setMobileStep(2)}
-                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow-md transition cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-700 text-white font-bold text-xs transition cursor-pointer"
                 >
                   Next: Vehicle & Fare
                 </button>
@@ -1792,7 +1792,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileStep(2)}
-                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-extrabold text-xs shadow-md transition flex items-center gap-1.5 cursor-pointer min-h-[44px] shrink-0"
+                className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-700 active:bg-slate-800 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer min-h-[44px] shrink-0"
               >
                 <span>Next: Vehicle & Fare</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1822,7 +1822,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileStep(3)}
-                className="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-extrabold text-xs shadow-md transition flex items-center gap-1.5 cursor-pointer min-h-[44px] shrink-0"
+                className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-700 active:bg-slate-800 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer min-h-[44px] shrink-0"
               >
                 <span>Next: Passenger</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1857,7 +1857,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileStep(4)}
-                className="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-extrabold text-xs shadow-md transition flex items-center gap-1.5 cursor-pointer min-h-[44px] shrink-0"
+                className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-700 active:bg-slate-800 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer min-h-[44px] shrink-0"
               >
                 <span>Next: Dispatch</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1888,7 +1888,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                 type="submit"
                 form="new-trip-form"
                 disabled={isSubmitting}
-                className="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 font-black text-xs shadow-md transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer min-h-[44px] shrink-0"
+                className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-700 active:bg-slate-800 text-white font-bold text-xs transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer min-h-[44px] shrink-0"
               >
                 <Send className="w-4 h-4" />
                 <span>{isSubmitting ? 'Dispatching...' : 'Dispatch'}</span>

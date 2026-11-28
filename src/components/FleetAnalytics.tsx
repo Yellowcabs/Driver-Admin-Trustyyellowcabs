@@ -162,23 +162,24 @@ export const FleetAnalytics: React.FC<FleetAnalyticsProps> = ({ drivers, trips }
   return (
     <div className="min-w-0 space-y-3 overflow-x-hidden pb-24 animate-in fade-in duration-300 min-[768px]:max-[1024px]:space-y-4 min-[768px]:max-[1024px]:pb-8 lg:space-y-5 lg:pb-8">
       {/* 4 Clean KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 min-[768px]:max-[1024px]:grid-cols-4 min-[768px]:max-[1024px]:gap-3 lg:grid-cols-4">
+      <section className="min-w-0 rounded-2xl bg-white p-4 shadow-[0_4px_16px_rgba(15,23,42,0.06)] sm:p-5">
+        <div className="grid grid-cols-2 divide-y divide-slate-200 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {/* Total Revenue */}
-        <div className="flex min-h-[104px] min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 sm:min-h-[120px] sm:p-4">
+        <div className="col-span-2 flex min-w-0 flex-col justify-between pb-4 sm:col-span-1 sm:pb-0 sm:pr-4">
           <div className="flex min-w-0 items-center justify-between gap-1.5 sm:gap-2">
             <p className="min-w-0 whitespace-nowrap text-[10px] font-semibold uppercase leading-tight tracking-wider text-slate-500 sm:text-[11px]">
               Total Revenue
             </p>
           </div>
           <div className="mt-2 w-full min-w-0 sm:mt-3">
-            <span className="block max-w-full whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-bold leading-none tracking-tight text-slate-900 tabular-nums min-[768px]:max-[1024px]:text-[clamp(0.875rem,2vw,1.125rem)] lg:text-[clamp(1.125rem,1.7vw,1.875rem)]">
+            <span className="block max-w-full whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-bold leading-none tracking-tight text-emerald-600 sm:text-slate-900 tabular-nums min-[768px]:max-[1024px]:text-[clamp(0.875rem,2vw,1.125rem)] lg:text-[clamp(1.125rem,1.7vw,1.875rem)]">
               ₹{totalRevenue.toLocaleString()}
             </span>
           </div>
         </div>
 
         {/* Online Fleet */}
-        <div className="flex min-h-[104px] min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 sm:min-h-[120px] sm:p-4">
+        <div className="min-w-0 px-0 pb-4 pt-4 sm:px-4 sm:pb-0 sm:pt-0">
           <div className="flex min-w-0 items-center justify-between gap-1.5 sm:gap-2">
             <p className="min-w-0 whitespace-nowrap text-[10px] font-semibold uppercase leading-tight tracking-wider text-slate-500 sm:text-[11px]">
               Online Fleet
@@ -192,7 +193,7 @@ export const FleetAnalytics: React.FC<FleetAnalyticsProps> = ({ drivers, trips }
         </div>
 
         {/* Completed Rides */}
-        <div className="flex min-h-[104px] min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 sm:min-h-[120px] sm:p-4">
+        <div className="min-w-0 pb-4 pl-2 pt-4 sm:pb-0 sm:pl-4 sm:pt-0">
           <div className="flex min-w-0 items-center justify-between gap-1.5 sm:gap-2">
             <p className="min-w-0 whitespace-nowrap text-[10px] font-semibold uppercase leading-tight tracking-wider text-slate-500 sm:text-[11px]">
               Completed Rides
@@ -206,19 +207,20 @@ export const FleetAnalytics: React.FC<FleetAnalyticsProps> = ({ drivers, trips }
         </div>
 
         {/* Total Distance */}
-        <div className="flex min-h-[104px] min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 sm:min-h-[120px] sm:p-4">
+        <div className="col-span-2 flex min-w-0 items-center justify-between pt-4 sm:col-span-1 sm:block sm:border-t-0 sm:pl-4 sm:pt-0">
           <div className="flex min-w-0 items-center justify-between gap-1.5 sm:gap-2">
             <p className="min-w-0 whitespace-nowrap text-[10px] font-semibold uppercase leading-tight tracking-wider text-slate-500 sm:text-[11px]">
               Total Distance
             </p>
           </div>
-          <div className="mt-2 w-full min-w-0 sm:mt-3">
+          <div className="w-auto min-w-0 shrink-0 sm:mt-3 sm:w-full">
             <span className="block max-w-full whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-bold leading-none tracking-tight text-slate-900 tabular-nums min-[768px]:max-[1024px]:text-[clamp(0.875rem,2vw,1.125rem)] lg:text-[clamp(1.125rem,1.7vw,1.875rem)]">
               {formattedTotalDistanceKm} km
             </span>
           </div>
         </div>
-      </div>
+        </div>
+      </section>
 
       {/* Useful Real Data Charts Grid */}
       <div className="grid grid-cols-1 gap-3 min-[900px]:max-[1024px]:grid-cols-3 lg:grid-cols-3">

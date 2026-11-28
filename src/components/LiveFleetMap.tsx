@@ -1135,15 +1135,15 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
       }`}
     >
       {/* Mobile Top View Switcher & Quick Filters (Mobile Only) */}
-      <div className="lg:hidden space-y-2.5">
+      <div className="md:hidden min-w-0 space-y-2.5">
         {/* Segmented View Switcher: Live Map vs Fleet Roster */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
           <button
             onClick={() => handleSwitchMobileView('map')}
             className={`flex-1 rounded-lg text-xs font-semibold transition cursor-pointer min-h-11 ${
               mobileViewMode === 'map'
                 ? 'bg-slate-900 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                : 'bg-slate-200/70 text-slate-900 hover:bg-slate-200'
             }`}
           >
             <span>Live Radar Map</span>
@@ -1153,33 +1153,29 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
             className={`flex-1 rounded-lg text-xs font-semibold transition cursor-pointer min-h-11 ${
               mobileViewMode === 'roster'
                 ? 'bg-slate-900 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                : 'bg-slate-200/70 text-slate-900 hover:bg-slate-200'
             }`}
           >
             <span>Fleet Roster ({filteredDrivers.length})</span>
           </button>
         </div>
 
-        {/* Swipeable Horizontal Quick Filter Pills */}
-        <div className="grid grid-cols-2 gap-2 py-0.5 text-xs sm:grid-cols-4">
-          {/* Online Only Pill */}
-          <button
-            onClick={() => setOnlyOnline(!onlyOnline)}
-            className={`w-full rounded-lg px-3 py-2 font-semibold transition min-h-11 border ${
-              onlyOnline
-                ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
-                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <span>Online ({drivers.filter((d) => d.is_online).length})</span>
-          </button>
+        <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs shadow-none">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setOnlyOnline(!onlyOnline)}
+              className="flex min-h-10 w-full items-center justify-between rounded-lg px-2 font-semibold text-slate-800 transition hover:bg-slate-50"
+            >
+              <span>Online ({drivers.filter((d) => d.is_online).length})</span>
+              <span className={`flex h-5 w-9 items-center rounded-full p-0.5 transition ${onlyOnline ? 'bg-emerald-600' : 'bg-slate-300'}`}>
+                <span className={`h-4 w-4 rounded-full bg-white shadow-xs transition ${onlyOnline ? 'translate-x-4' : ''}`} />
+              </span>
+            </button>
 
-          {/* Vehicle Category Dropdown */}
-          <div className="min-w-0 w-full">
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full bg-white border border-slate-200 text-slate-800 font-semibold rounded-lg px-3 py-2 text-xs min-h-11 focus:outline-none focus:ring-1 focus:ring-amber-500"
+              className="min-h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-400"
             >
               <option value="ALL">All Categories</option>
               <option value="MINI">MINI</option>
@@ -1190,39 +1186,34 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
               <option value="INNOVA CRYSTA">INNOVA CRYSTA</option>
             </select>
           </div>
-
-          {/* Trip Routes Pill */}
-          <button
-            onClick={() => setShowTripRoutes(!showTripRoutes)}
-            className={`w-full rounded-lg px-3 py-2 font-semibold transition min-h-11 border ${
-              showTripRoutes
-                ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-xs'
-                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            <span>Trips ({activeTrips.length})</span>
-          </button>
-
-          {/* Layers & Controls Modal Trigger */}
-          <button
-            onClick={() => setShowLayersModal(true)}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-800 transition hover:bg-slate-50 min-h-11"
-          >
-            <span>Map Layers</span>
-          </button>
+          <div className="my-3 border-t border-slate-200" />
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setShowTripRoutes(!showTripRoutes)}
+              className={`min-h-10 w-full rounded-lg border px-2 font-semibold transition ${showTripRoutes ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'}`}
+            >
+              <span>Trips ({activeTrips.length})</span>
+            </button>
+            <button
+              onClick={() => setShowLayersModal(true)}
+              className="min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2 font-semibold text-slate-800 transition hover:bg-slate-50"
+            >
+              <span>Map Layers</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Desktop Top Controls Header (Desktop Only) */}
       <div
-        className={`hidden lg:flex p-3 rounded-2xl border shadow-xs flex-wrap items-center justify-between gap-3 ${
+        className={`hidden md:flex min-w-0 rounded-xl border p-2.5 shadow-none flex-wrap items-center justify-between gap-2 ${
           isFullScreen
             ? 'bg-slate-900 border-slate-800 text-white'
             : 'bg-white border-slate-200 text-slate-900'
         }`}
       >
         {/* Left Filter Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           {/* Vehicle Category Filter */}
           <div className="flex items-center gap-1">
             <select
@@ -1231,7 +1222,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
               className={`text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-amber-500 ${
                 isFullScreen
                   ? 'bg-slate-800 border-slate-700 text-white'
-                  : 'bg-slate-50 border-slate-200 text-slate-800'
+                  : 'bg-white border-slate-200 text-slate-800'
               } border`}
             >
               <option value="ALL">All Categories ({drivers.length})</option>
@@ -1260,7 +1251,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
             className={`flex items-center gap-1.5 text-xs font-semibold cursor-pointer px-2.5 py-1.5 rounded-lg border transition ${
               isFullScreen
                 ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
-                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
           >
             <input
@@ -1277,7 +1268,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
             className={`flex items-center gap-1.5 text-xs font-semibold cursor-pointer px-2.5 py-1.5 rounded-lg border transition ${
               isFullScreen
                 ? 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
-                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
           >
             <input
@@ -1295,10 +1286,10 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
               onClick={() => setShowTraffic(!showTraffic)}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition border ${
                 showTraffic
-                  ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
                   : isFullScreen
                   ? 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
               }`}
             >
               <Zap className={`w-3.5 h-3.5 ${showTraffic ? 'text-amber-300' : 'text-slate-400'}`} />
@@ -1311,7 +1302,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border ${
               isFullScreen
                 ? 'bg-slate-800 border-slate-700 text-slate-200'
-                : 'bg-slate-50 border-slate-200 text-slate-700'
+                : 'bg-white border-slate-200 text-slate-700'
             }`}
           >
             <label className="flex items-center gap-1 text-xs font-semibold cursor-pointer">
@@ -1340,14 +1331,14 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
         </div>
 
         {/* Right Action Tools */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           {/* Full Screen Option Toggle Button */}
           <button
             onClick={toggleFullScreenMode}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border ${
               isFullScreen
                 ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md ring-2 ring-amber-400/40'
-                : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200'
+                : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-200'
             }`}
             title={isFullScreen ? 'Exit Full Screen' : 'Full Screen Radar Map'}
           >
@@ -1395,7 +1386,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
                   mapTheme === 'standard'
                     ? isFullScreen
                       ? 'bg-slate-700 text-white'
-                      : 'bg-white text-slate-900 shadow-xs'
+                      : 'bg-slate-900 text-white shadow-xs'
                     : isFullScreen
                     ? 'text-slate-400 hover:text-white'
                     : 'text-slate-600'
@@ -1409,7 +1400,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
                   mapTheme === 'satellite'
                     ? isFullScreen
                       ? 'bg-slate-700 text-white'
-                      : 'bg-white text-slate-900 shadow-xs'
+                      : 'bg-slate-900 text-white shadow-xs'
                     : isFullScreen
                     ? 'text-slate-400 hover:text-white'
                     : 'text-slate-600'
@@ -1421,7 +1412,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
                 onClick={() => setMapTheme('dark')}
                 className={`px-2 py-1 rounded-md transition ${
                   mapTheme === 'dark'
-                    ? 'bg-slate-900 text-amber-400 shadow-xs'
+                    ? 'bg-slate-900 text-white shadow-xs'
                     : isFullScreen
                     ? 'text-slate-400 hover:text-white'
                     : 'text-slate-600'
@@ -1438,7 +1429,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border ${
               isFullScreen
                 ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
-                : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-200'
+                : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-200'
             }`}
           >
             <Compass className="w-3.5 h-3.5 text-amber-500" />

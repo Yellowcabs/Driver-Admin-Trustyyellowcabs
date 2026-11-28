@@ -124,6 +124,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
   const saveInFlightRef = useRef(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [currentStep, setCurrentStep] = useState(1);
+  const formScrollRef = useRef<HTMLFormElement>(null);
   const initializedTripKeyRef = useRef<string | null>(null);
   const initialActualPickupRef = useRef('');
   const initialActualDropRef = useRef('');
@@ -135,6 +136,10 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
     'Dispatch & Driver',
     'OTP & Save',
   ];
+
+  useEffect(() => {
+    formScrollRef.current?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [currentStep]);
 
   useEffect(() => {
     if (trip) {
@@ -437,8 +442,8 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
   const RADIUS_PRESETS = [5, 10, 15, 25, 50];
 
   return (
-    <div className={isPage ? 'min-h-[calc(100dvh-4rem)] w-full bg-slate-50 min-[768px]:max-[1024px]:px-5 lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:px-6 xl:px-8' : 'fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs'}>
-      <div className={isPage ? 'mx-auto w-full min-h-[calc(100dvh-4rem)] bg-slate-50 flex flex-col overflow-hidden min-[768px]:max-[1024px]:max-w-3xl min-[768px]:max-[1024px]:border-x min-[768px]:max-[1024px]:border-slate-200 min-[768px]:max-[1024px]:bg-white lg:h-full lg:min-h-0 lg:max-w-[1280px] lg:border-x lg:border-slate-200 lg:bg-white lg:shadow-sm' : 'w-full min-h-0 max-h-[96dvh] sm:max-h-[92vh] sm:max-w-4xl min-[768px]:max-[1024px]:max-w-3xl lg:max-w-5xl bg-white rounded-t-2xl sm:rounded-xl shadow-lg flex flex-col overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-200'}>
+    <div className={isPage ? 'min-h-[calc(100dvh-4rem)] w-full overflow-y-auto touch-pan-y bg-slate-50 min-[768px]:max-[1024px]:px-5 lg:px-6 xl:px-8' : 'fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs'}>
+      <div className={isPage ? 'mx-auto w-full min-h-[calc(100dvh-4rem)] bg-slate-50 flex flex-col overflow-visible min-[768px]:max-[1024px]:max-w-3xl min-[768px]:max-[1024px]:border-x min-[768px]:max-[1024px]:border-slate-200 min-[768px]:max-[1024px]:bg-white lg:max-w-[1280px] lg:border-x lg:border-slate-200 lg:bg-white lg:shadow-sm' : 'w-full min-h-0 max-h-[96dvh] sm:max-h-[92vh] sm:max-w-4xl min-[768px]:max-[1024px]:max-w-3xl lg:max-w-5xl bg-white rounded-t-2xl sm:rounded-xl shadow-xl flex flex-col overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-200'}>
         
         {/* Sticky Header */}
         <div className="sticky top-0 z-20 px-4 sm:px-6 py-3 border-b border-slate-200 flex items-center justify-between shrink-0 bg-white lg:px-8 lg:py-4">
@@ -446,14 +451,14 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
             <div>
               <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2 leading-tight">
                 Edit Trip
-                <span className="text-slate-700 font-mono text-xs px-2 py-0.5 rounded-md border border-slate-200">
+                <span className="text-slate-700 font-mono text-xs px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50">
                   #{formatTripId(trip.trip_id)}
                 </span>
                 <span className="text-[10px] font-bold px-2 py-1 rounded-md bg-slate-50 text-slate-700 border border-slate-200">
                   {trip.status}
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-500 hidden sm:block mt-0.5">
+              <p className="hidden">
                 {trip.driver_name || 'Driver assignment pending'}{trip.vehicle_number ? ` · ${trip.vehicle_number}` : ''}
               </p>
             </div>
@@ -483,21 +488,30 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
           </div>
         )}
 
-        {/* Current State Ribbon */}
-        <div className="px-4 sm:px-6 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 lg:px-8 lg:py-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            {trip.driver_name && (
-              <span className="text-slate-900 font-semibold text-xs">
-                <strong>{trip.driver_name}</strong>{trip.vehicle_number && <span className="text-slate-500 font-medium"> {trip.vehicle_number}</span>}
-              </span>
-            )}
+        {/* Compact step progress */}
+        <div className="border-b border-slate-200 bg-white px-4 py-2.5 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-[1080px] items-center gap-1.5 overflow-x-auto pb-0.5">
+            {editSteps.map((step, index) => {
+              const stepNumber = index + 1;
+              const isCurrent = currentStep === stepNumber;
+              const isComplete = currentStep > stepNumber;
+              return (
+                <div key={step} className="flex min-w-0 flex-1 items-center gap-1.5">
+                  <div className={`flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold ${isCurrent ? 'text-slate-900' : isComplete ? 'text-emerald-700' : 'text-slate-400'}`}>
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[10px] ${isCurrent ? 'border-slate-900 bg-slate-900 text-white' : isComplete ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-slate-500'}`}>{stepNumber}</span>
+                    <span className="hidden sm:inline">{step}</span>
+                  </div>
+                  {stepNumber < editSteps.length && <span className={`h-px min-w-3 flex-1 ${isComplete ? 'bg-emerald-500' : 'bg-slate-200'}`} />}
+                </div>
+              );
+            })}
           </div>
-
         </div>
 
         {/* Scrollable Form Body */}
         <form
           id="edit-trip-form"
+          ref={formScrollRef}
           onSubmit={(e) => e.preventDefault()}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -508,7 +522,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
               }
             }
           }}
-          className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 space-y-4 text-xs min-[768px]:max-[1024px]:mx-auto min-[768px]:max-[1024px]:w-full min-[768px]:max-[1024px]:max-w-2xl min-[768px]:max-[1024px]:py-5 lg:mx-auto lg:w-full lg:max-w-[1080px] lg:px-8 lg:py-6 lg:space-y-5"
+          className={`${isPage ? 'flex-none overflow-visible touch-pan-y' : 'flex-1 min-h-0 overflow-y-auto touch-pan-y'} px-4 pt-4 pb-8 space-y-4 text-xs sm:px-6 min-[768px]:max-[1024px]:mx-auto min-[768px]:max-[1024px]:w-full min-[768px]:max-[1024px]:max-w-3xl min-[768px]:max-[1024px]:py-5 lg:mx-auto lg:w-full lg:max-w-[1080px] lg:px-8 lg:py-5 lg:space-y-4`}
         >
           {currentStep === 1 && (
             <>
@@ -519,7 +533,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
               onClick={() => handleTripTypeChange('REGULAR')}
               className={`min-h-[44px] py-2 px-3 rounded-lg font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
                 tripType === 'REGULAR'
-                  ? 'bg-orange-50 text-slate-950 border border-orange-300'
+                  ? 'bg-slate-900 text-white border border-slate-900'
                   : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
               }`}
             >
@@ -530,7 +544,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
               onClick={() => handleTripTypeChange('PACKAGE')}
               className={`min-h-[44px] py-2 px-3 rounded-lg font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
                 tripType === 'PACKAGE'
-                  ? 'bg-orange-50 text-slate-950 border border-orange-300'
+                  ? 'bg-slate-900 text-white border border-slate-900'
                   : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
               }`}
             >
@@ -539,7 +553,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
           </div>
 
           {/* Passenger Info Card */}
-          <div className="border-b border-slate-200 pb-3 space-y-3 lg:rounded-xl lg:border lg:bg-white lg:p-5 lg:shadow-sm">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
             <span className="text-sm font-bold text-slate-900">Passenger</span>
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
               <div>
@@ -575,7 +589,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
           {currentStep === 2 && (
             <>
           {/* Route Locations with Google Places Autocomplete */}
-          <div className="border-b border-slate-200 pb-3 space-y-3 lg:rounded-xl lg:border lg:bg-white lg:p-5 lg:shadow-sm">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold text-slate-900">
                 Route
@@ -704,7 +718,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
           {currentStep === 3 && (
             <>
           {/* Vehicle Category, Status & FARE CONFIGURATION */}
-          <div className="border-b border-slate-200 pb-3 space-y-3 lg:rounded-xl lg:border lg:bg-white lg:p-5 lg:shadow-sm">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold text-slate-900">
                 Vehicle & Fare
@@ -813,7 +827,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                   />
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <label className="block text-[11px] font-black text-amber-950 mb-0.5">
+                  <label className="block text-[11px] font-black text-emerald-800 mb-0.5">
                     Total Fare (₹) <span className="text-[10px] text-amber-700 font-normal">(Editable)</span>
                   </label>
                   <input
@@ -828,7 +842,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                     }}
                     onWheel={(e) => e.currentTarget.blur()}
                     placeholder="e.g. 250"
-                    className="w-full border border-orange-300 rounded-lg px-2.5 py-2 text-slate-950 font-black bg-orange-50 text-sm focus:outline-none focus:border-orange-500"
+                    className="w-full border border-emerald-200 rounded-lg px-2.5 py-2 text-emerald-800 font-black bg-emerald-50 text-sm focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -946,7 +960,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                   </div>
 
                   <div className="col-span-2 sm:col-span-1">
-                    <label className="block text-[10px] font-black text-orange-800 mb-0.5">
+                    <label className="block text-[10px] font-black text-emerald-800 mb-0.5">
                       Total Fare (₹) <span className="text-[9px] text-purple-700 font-normal">(Edit)</span>
                     </label>
                     <input
@@ -961,7 +975,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                       }}
                       onWheel={(e) => e.currentTarget.blur()}
                       placeholder="e.g. 500"
-                      className="w-full border border-orange-300 rounded-lg px-2 py-2 text-slate-950 font-black bg-orange-50 text-sm focus:outline-none focus:border-orange-500"
+                      className="w-full border border-emerald-200 rounded-lg px-2 py-2 text-emerald-800 font-black bg-emerald-50 text-sm focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
@@ -1000,7 +1014,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
           {currentStep === 4 && (
             <>
           {/* DISPATCH TYPE: BROADCAST vs RADIUS */}
-          <div className="border-b border-slate-200 pb-3 space-y-2.5 lg:rounded-xl lg:border lg:bg-white lg:p-5 lg:shadow-sm">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5">
             <label className="text-slate-900 font-bold text-sm block">Dispatch</label>
 
             <div className="grid grid-cols-2 gap-2">
@@ -1009,7 +1023,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                 onClick={() => setDispatchType('BROADCAST')}
                   className={`min-h-[48px] p-2.5 rounded-lg border transition cursor-pointer text-left ${
                   dispatchType === 'BROADCAST'
-                    ? 'bg-orange-50 text-slate-950 border-orange-400 font-bold'
+                    ? 'bg-slate-900 text-white border-slate-900 font-bold'
                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 font-medium'
                 }`}
               >
@@ -1023,7 +1037,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                 onClick={() => setDispatchType('RADIUS')}
                   className={`min-h-[48px] p-2.5 rounded-lg border transition cursor-pointer text-left ${
                   dispatchType === 'RADIUS'
-                    ? 'bg-orange-50 text-slate-950 border-orange-400 font-bold'
+                    ? 'bg-slate-900 text-white border-slate-900 font-bold'
                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 font-medium'
                 }`}
               >
@@ -1047,7 +1061,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                       onChange={(e) => setRadiusKms(e.target.value)}
                       className="w-14 text-center font-bold font-mono text-slate-900 border border-slate-300 rounded-md px-1 py-0.5 bg-white text-xs"
                     />
-                    <span className="font-bold text-orange-700">km</span>
+                    <span className="font-bold text-slate-600">km</span>
                   </div>
                 </div>
 
@@ -1069,7 +1083,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                       onClick={() => setRadiusKms(String(km))}
                       className={`min-h-[40px] w-full rounded-md text-[10px] font-bold transition cursor-pointer ${
                         String(radiusKms) === String(km)
-                          ? 'bg-orange-500 text-white'
+                          ? 'bg-slate-900 text-white'
                           : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                       }`}
                     >
@@ -1082,7 +1096,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
           </div>
 
           {/* SEARCHABLE DRIVER ALLOCATION */}
-          <div className="lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white lg:p-5 lg:shadow-sm">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <DriverSearchSelect
               drivers={drivers}
               selectedDriverId={isDriverSelectionOpen ? pendingAssignedDriverId : assignedDriverId}
@@ -1106,7 +1120,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
 
           {/* CUSTOMER LIVE TRACKING SECTION */}
           {trip && (
-            <div className="border-b border-slate-200 pb-3 space-y-2.5 lg:rounded-xl lg:border lg:bg-white lg:p-5 lg:shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-bold text-slate-900">
                   <span>Customer Tracking</span>
@@ -1125,7 +1139,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                         onOpenTrackingModal(trip);
                       }
                     }}
-                    className="min-h-[44px] w-full sm:w-auto bg-[#FF9800] hover:bg-[#e68900] text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer transition shrink-0"
+                    className="min-h-[44px] w-full sm:w-auto bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold px-3 py-2 rounded-lg cursor-pointer transition shrink-0"
                   >
                   Share Tracking Link
                   </button>
@@ -1142,7 +1156,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                         onOpenTrackingModal(trip);
                       }
                     }}
-                    className="min-h-[44px] w-full sm:w-auto bg-[#FF9800] hover:bg-[#e68900] text-white font-bold text-xs px-3.5 py-2 rounded-lg cursor-pointer transition shrink-0"
+                    className="min-h-[44px] w-full sm:w-auto bg-slate-900 hover:bg-slate-700 text-white font-bold text-xs px-3.5 py-2 rounded-lg cursor-pointer transition shrink-0"
                   >
                     Generate Customer Tracking Link
                   </button>
@@ -1157,7 +1171,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
           {currentStep === 5 && (
             <>
           {/* Trip Status Selector (Only OPEN / UNASSIGN, COMPLETED, CANCELLED) */}
-          <div className="space-y-2 lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white lg:p-5 lg:shadow-sm">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-2">
             <label className="text-xs font-bold text-slate-800 block">Trip Status</label>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -1169,7 +1183,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                 }}
                 className={`min-h-[44px] py-2 px-2 rounded-lg border text-xs font-bold flex items-center justify-center transition cursor-pointer text-center ${
                   status === 'OPEN' && !assignedDriverId
-                    ? 'bg-[#FF9800] text-white border-[#FF9800]'
+                    ? 'bg-slate-900 text-white border-slate-900'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                 }`}
               >
@@ -1180,7 +1194,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                 onClick={() => setStatus('COMPLETED')}
                 className={`min-h-[44px] py-2 px-2 rounded-lg border text-xs font-bold flex items-center justify-center transition cursor-pointer text-center ${
                   status === 'COMPLETED'
-                    ? 'bg-[#FF9800] text-white border-[#FF9800]'
+                    ? 'bg-slate-900 text-white border-slate-900'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                 }`}
               >
@@ -1285,7 +1299,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
               <button
                 type="button"
                 onClick={() => setCurrentStep((step) => step + 1)}
-                className="min-h-[46px] px-5 py-2.5 rounded-lg bg-[#FF9800] hover:bg-[#e68900] active:bg-[#cc7a00] text-white font-bold transition cursor-pointer text-sm lg:min-w-32"
+                className="min-h-[46px] px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-700 active:bg-slate-800 text-white font-bold transition cursor-pointer text-sm lg:min-w-32"
               >
                 Next
               </button>
@@ -1294,7 +1308,7 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                 type="button"
                 onClick={handleSave}
                 disabled={isSubmitting}
-                className="min-h-[46px] px-5 py-2.5 rounded-lg bg-[#FF9800] hover:bg-[#e68900] active:bg-[#cc7a00] text-white font-bold transition cursor-pointer text-sm disabled:opacity-60 disabled:cursor-not-allowed lg:min-w-44"
+                className="min-h-[46px] px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-700 active:bg-slate-800 text-white font-bold transition cursor-pointer text-sm disabled:opacity-60 disabled:cursor-not-allowed lg:min-w-44"
               >
                 {isSubmitting ? 'Saving...' : 'Save & Update Trip'}
               </button>

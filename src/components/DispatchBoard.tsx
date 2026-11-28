@@ -252,22 +252,22 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
         </div>
       )}
 
-      {/* 4 Overview KPI Cards - Active Operations Only (Hidden on mobile screens, shown on sm+) */}
-      <div className="hidden sm:grid grid-cols-2 gap-2 sm:gap-3.5 w-full min-w-0 min-[768px]:max-[1024px]:grid-cols-4 min-[768px]:max-[1024px]:gap-3 lg:grid-cols-4">
+      {/* Active dispatch status overview */}
+      <div className="grid grid-cols-4 w-full min-w-0 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:p-3">
         {/* Total Active Queue */}
         <div
           onClick={() => {
             setStatusFilter('ALL');
             setCurrentPage(1);
           }}
-          className={`min-w-0 bg-violet-50/70 p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer shadow-[0_8px_24px_rgba(124,58,237,0.06)] ${
+          className={`min-w-0 min-h-[58px] p-2 sm:p-3 rounded-[10px] transition-colors cursor-pointer ${
             statusFilter === 'ALL'
-              ? 'border-violet-500 ring-2 ring-violet-500/15 bg-violet-100/70'
-              : 'border-violet-100 hover:border-violet-300'
+              ? 'bg-[#F1F3F5]'
+              : 'bg-transparent hover:bg-slate-50'
           }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <p className="break-words text-[11px] font-bold uppercase leading-tight tracking-wider text-slate-500 sm:text-xs">
+            <p className={`break-words text-[10px] leading-tight sm:text-xs ${statusFilter === 'ALL' ? 'font-bold text-slate-900' : 'font-medium text-slate-500'}`}>
               Active
             </p>
               <div className="hidden w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 text-slate-700 items-center justify-center border border-slate-200 shrink-0">
@@ -275,7 +275,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
             </div>
           </div>
           <div className="mt-1.5 sm:mt-2 flex items-baseline gap-1.5 flex-wrap min-w-0">
-            <span className="max-w-full whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-black leading-none tracking-tight text-slate-900 tabular-nums lg:text-[clamp(1rem,1.5vw,1.875rem)]">
+            <span className="max-w-full whitespace-nowrap text-lg font-bold leading-none tracking-tight text-emerald-600 tabular-nums sm:text-2xl">
               {activeTrips.length}
             </span>
           </div>
@@ -287,14 +287,14 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
             setStatusFilter('IN_PROGRESS');
             setCurrentPage(1);
           }}
-          className={`min-w-0 bg-violet-50/70 p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer shadow-[0_8px_24px_rgba(124,58,237,0.06)] ${
+          className={`order-4 min-w-0 min-h-[58px] p-2 sm:p-3 rounded-[10px] transition-colors cursor-pointer ${
             statusFilter === 'IN_PROGRESS'
-              ? 'border-violet-500 ring-2 ring-violet-500/15 bg-violet-100/70'
-              : 'border-violet-100 hover:border-violet-300'
+              ? 'bg-[#F1F3F5]'
+              : 'bg-transparent hover:bg-slate-50'
           }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <p className="break-words text-[11px] font-bold uppercase leading-tight tracking-wider text-slate-500 sm:text-xs">
+            <p className={`break-words text-[10px] leading-tight sm:text-xs ${statusFilter === 'IN_PROGRESS' ? 'font-bold text-slate-900' : 'font-medium text-slate-500'}`}>
               In Transit
             </p>
               <div className="hidden w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-100 text-violet-700 items-center justify-center border border-violet-200 shrink-0">
@@ -302,7 +302,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
             </div>
           </div>
           <div className="mt-1.5 sm:mt-2 flex items-baseline gap-1.5 flex-wrap min-w-0">
-            <span className="max-w-full whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-black leading-none tracking-tight text-violet-700 tabular-nums lg:text-[clamp(1rem,1.5vw,1.875rem)]">
+            <span className="max-w-full whitespace-nowrap text-lg font-bold leading-none tracking-tight text-slate-900 tabular-nums sm:text-2xl">
               {inProgressTrips.length}
             </span>
           </div>
@@ -314,14 +314,14 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
             setStatusFilter('OPEN');
             setCurrentPage(1);
           }}
-          className={`min-w-0 bg-violet-50/70 p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer shadow-[0_8px_24px_rgba(124,58,237,0.06)] ${
+          className={`order-2 min-w-0 min-h-[58px] p-2 sm:p-3 rounded-[10px] transition-colors cursor-pointer ${
             statusFilter === 'OPEN'
-              ? 'border-violet-500 ring-2 ring-violet-500/15 bg-violet-100/70'
-              : 'border-violet-100 hover:border-violet-300'
+              ? 'bg-[#F1F3F5]'
+              : 'bg-transparent hover:bg-slate-50'
           }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <p className="break-words text-[11px] font-bold uppercase leading-tight tracking-wider text-slate-500 sm:text-xs">
+            <p className={`break-words text-[10px] leading-tight sm:text-xs ${statusFilter === 'OPEN' ? 'font-bold text-slate-900' : 'font-medium text-slate-500'}`}>
               Open
             </p>
               <div className="hidden w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-100 text-violet-700 items-center justify-center border border-violet-200 shrink-0">
@@ -329,7 +329,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
             </div>
           </div>
           <div className="mt-1.5 sm:mt-2 flex items-baseline gap-1.5 flex-wrap min-w-0">
-            <span className="max-w-full whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-black leading-none tracking-tight text-violet-700 tabular-nums lg:text-[clamp(1rem,1.5vw,1.875rem)]">
+            <span className="max-w-full whitespace-nowrap text-lg font-bold leading-none tracking-tight text-slate-900 tabular-nums sm:text-2xl">
               {openTrips.length}
             </span>
           </div>
@@ -341,14 +341,14 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
             setStatusFilter('ACCEPTED');
             setCurrentPage(1);
           }}
-          className={`min-w-0 bg-violet-50/70 p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition-all cursor-pointer shadow-[0_8px_24px_rgba(124,58,237,0.06)] ${
+          className={`order-3 min-w-0 min-h-[58px] p-2 sm:p-3 rounded-[10px] transition-colors cursor-pointer ${
             statusFilter === 'ACCEPTED'
-              ? 'border-violet-500 ring-2 ring-violet-500/15 bg-violet-100/70'
-              : 'border-violet-100 hover:border-violet-300'
+              ? 'bg-[#F1F3F5]'
+              : 'bg-transparent hover:bg-slate-50'
           }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <p className="break-words text-[11px] font-bold uppercase leading-tight tracking-wider text-slate-500 sm:text-xs">
+            <p className={`break-words text-[10px] leading-tight sm:text-xs ${statusFilter === 'ACCEPTED' ? 'font-bold text-slate-900' : 'font-medium text-slate-500'}`}>
               Assigned
             </p>
               <div className="hidden w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-violet-100 text-violet-700 items-center justify-center border border-violet-200 shrink-0">
@@ -356,7 +356,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
             </div>
           </div>
           <div className="mt-1.5 sm:mt-2 flex items-baseline gap-1.5 flex-wrap min-w-0">
-            <span className="max-w-full whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-black leading-none tracking-tight text-violet-700 tabular-nums lg:text-[clamp(1rem,1.5vw,1.875rem)]">
+            <span className="max-w-full whitespace-nowrap text-lg font-bold leading-none tracking-tight text-slate-900 tabular-nums sm:text-2xl">
               {acceptedTrips.length}
             </span>
           </div>
@@ -364,12 +364,12 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
       </div>
 
       {/* Control & Filter Toolbar Panel */}
-      <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3 transition-all">
+      <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/90 shadow-none space-y-3 transition-all">
         {/* ===================== MOBILE DEDICATED LAYOUT (< sm) ===================== */}
         <div className="sm:hidden space-y-3">
           {/* Top Quick Header: Live Badge + Quick Action Buttons */}
           <div className="flex flex-col items-stretch gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
+            <div className="hidden flex items-center gap-1.5 min-w-0">
               <span className="relative flex h-2.5 w-2.5 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
@@ -386,7 +386,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
               {/* Quick Create New Ride */}
               <button
                 onClick={onOpenNewTripModal}
-                className="w-full bg-violet-600 hover:bg-violet-700 active:bg-violet-800 text-white font-bold text-xs px-2 py-1.5 rounded-xl flex items-center justify-center gap-1 shadow-sm min-h-[38px] cursor-pointer select-none active:scale-95 transition"
+                className="w-full bg-slate-900 hover:bg-slate-700 active:bg-slate-800 text-white font-bold text-xs px-2 py-1.5 rounded-xl flex items-center justify-center gap-1 min-h-[38px] cursor-pointer select-none active:scale-95 transition"
                 title="Dispatch New Ride"
               >
                 <Plus className="w-3.5 h-3.5 stroke-[3]" />
@@ -397,10 +397,10 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
               {onOpenPasteBookingModal && (
                 <button
                   onClick={onOpenPasteBookingModal}
-                  className="w-full bg-white hover:bg-violet-50 active:bg-violet-100 text-slate-700 font-bold text-xs px-2 py-1.5 rounded-xl border border-slate-200 flex items-center justify-center gap-1 transition cursor-pointer shadow-sm select-none min-h-[38px] active:scale-95"
+                  className="w-full bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-900 font-bold text-xs px-2 py-1.5 rounded-xl border border-slate-200 flex items-center justify-center gap-1 transition cursor-pointer select-none min-h-[38px] active:scale-95"
                   title="Paste copied booking from WhatsApp or SMS"
                 >
-                  <ClipboardPaste className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <ClipboardPaste className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                   <span>Paste Booking</span>
                 </button>
               )}
@@ -422,7 +422,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
           </div>
 
           {/* 4-Segment Status Tab Matrix: 100% visible, no scrolling needed, thumb-friendly */}
-          <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100/95 rounded-2xl border border-slate-200/80">
+          <div className="hidden">
             {[
               {
                 id: 'ALL',
@@ -489,8 +489,8 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                 }}
                 className={`w-full text-xs font-semibold appearance-none border rounded-xl pl-3 pr-7 py-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500 cursor-pointer min-h-[44px] transition-all truncate ${
                   vehicleFilter !== 'ALL'
-                    ? 'bg-violet-50 border-violet-300 text-violet-900 font-bold ring-1 ring-violet-300/30'
-                    : 'bg-slate-50 border-slate-200/90'
+                  ? 'bg-white border-slate-900 text-slate-900 font-bold'
+                    : 'bg-white border-slate-200'
                 }`}
                 title="Filter by Vehicle Category"
               >
@@ -531,8 +531,8 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                 }}
                 className={`w-full text-xs font-semibold appearance-none border rounded-xl pl-3 pr-7 py-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500 cursor-pointer min-h-[44px] transition-all truncate ${
                   tripTypeFilter !== 'ALL'
-                    ? 'bg-violet-50 border-violet-300 text-violet-900 font-bold ring-1 ring-violet-300/30'
-                    : 'bg-slate-50 border-slate-200/90'
+                  ? 'bg-white border-slate-900 text-slate-900 font-bold'
+                    : 'bg-white border-slate-200'
                 }`}
                 title="Filter by Trip Type"
               >
@@ -564,9 +564,9 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                   setTripTypeFilter('ALL');
                   setCurrentPage(1);
                 }}
-                className="text-[11px] font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 border border-amber-300 px-2.5 py-1 rounded-lg flex items-center gap-1 active:scale-95 cursor-pointer transition"
+                className="text-[11px] font-bold text-slate-700 bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg flex items-center gap-1 active:scale-95 cursor-pointer transition"
               >
-                <RotateCcw className="w-3 h-3 text-amber-700" />
+                <RotateCcw className="w-3 h-3 text-slate-500" />
                 <span>Reset</span>
               </button>
             )}
@@ -576,7 +576,8 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
         {/* ===================== DESKTOP / TABLET LAYOUT (sm+) ===================== */}
         <div className="hidden sm:block space-y-3">
           {/* Top Row: Status Filter Tabs & Quick Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="hidden">
             {[
               {
                 id: 'ALL',
@@ -624,11 +625,12 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                 </button>
               );
             })}
+            </div>
 
             {onNavigateToTrips && (
               <button
                 onClick={onNavigateToTrips}
-                className="max-[767px]:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition-all cursor-pointer border border-slate-200/80 select-none active:scale-[0.98]"
+                className="max-[767px]:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 transition-all cursor-pointer border border-slate-200 select-none active:scale-[0.98]"
                 title="View Completed & Closed Trips in Trip History & Billing"
               >
                 <History className="w-3.5 h-3.5 text-slate-500" />
@@ -641,7 +643,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
 
             <button
               onClick={onOpenNewTripModal}
-              className="bg-violet-600 hover:bg-violet-700 active:bg-violet-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl border border-violet-600 flex items-center gap-1.5 transition cursor-pointer shadow-sm select-none active:scale-[0.98] ml-auto"
+              className="bg-slate-900 hover:bg-slate-700 active:bg-slate-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-900 flex items-center gap-1.5 transition cursor-pointer select-none active:scale-[0.98] ml-auto"
               title="Dispatch New Ride"
             >
               <Plus className="w-4 h-4" />
@@ -652,10 +654,10 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
             {onOpenPasteBookingModal && (
               <button
                 onClick={onOpenPasteBookingModal}
-                 className="bg-white hover:bg-violet-50 active:bg-violet-100 text-slate-700 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-200 flex items-center gap-1.5 transition cursor-pointer shadow-sm select-none active:scale-[0.98]"
+                 className="bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-900 font-bold text-xs px-3.5 py-2 rounded-xl border border-slate-200 flex items-center gap-1.5 transition cursor-pointer select-none active:scale-[0.98]"
                 title="Paste copied booking text from WhatsApp or email"
               >
-                <ClipboardPaste className="w-4 h-4 text-amber-600 shrink-0" />
+                <ClipboardPaste className="w-4 h-4 text-slate-500 shrink-0" />
                 <span>Paste Booking</span>
               </button>
             )}
@@ -677,8 +679,8 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                   }}
                   className={`w-full text-xs font-semibold appearance-none border rounded-xl pl-3 pr-7 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500 cursor-pointer min-h-[38px] transition-all truncate ${
                     vehicleFilter !== 'ALL'
-                      ? 'bg-violet-50 border-violet-300 text-violet-900 font-bold'
-                      : 'bg-slate-50 hover:bg-slate-100/70 border-slate-200/90'
+                      ? 'bg-white border-slate-900 text-slate-900 font-bold'
+                      : 'bg-white hover:bg-slate-50 border-slate-200'
                   }`}
                   title="Filter by Vehicle Category"
                 >
@@ -719,8 +721,8 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                   }}
                   className={`w-full text-xs font-semibold appearance-none border rounded-xl pl-3 pr-7 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500 cursor-pointer min-h-[38px] transition-all truncate ${
                     tripTypeFilter !== 'ALL'
-                      ? 'bg-violet-50 border-violet-300 text-violet-900 font-bold'
-                      : 'bg-slate-50 hover:bg-slate-100/70 border-slate-200/90'
+                      ? 'bg-white border-slate-900 text-slate-900 font-bold'
+                      : 'bg-white hover:bg-slate-50 border-slate-200'
                   }`}
                   title="Filter by Trip Type"
                 >
@@ -743,10 +745,10 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                     setTripTypeFilter('ALL');
                     setCurrentPage(1);
                   }}
-                className="text-xs font-bold text-violet-800 bg-violet-50 hover:bg-violet-100 border border-violet-200 px-3 py-1.5 rounded-xl transition cursor-pointer min-h-[36px] flex items-center gap-1.5 active:scale-[0.98]"
+                className="text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl transition cursor-pointer min-h-[36px] flex items-center gap-1.5 active:scale-[0.98]"
                   title="Reset All Active Filters"
                 >
-                  <RotateCcw className="w-3 h-3 text-amber-700" />
+                  <RotateCcw className="w-3 h-3 text-slate-500" />
                   <span>Reset Filters</span>
                 </button>
               )}
@@ -770,7 +772,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
         </div>
       ) : viewMode === 'grid' ? (
         /* SEPARATE, DISTINCT TRIP CARDS (Mobile-First, completely separated layout) */
-        <div className="space-y-6 sm:space-y-0 sm:grid sm:grid-cols-1 min-[900px]:max-[1024px]:grid-cols-2 min-[768px]:max-[1024px]:gap-4 lg:grid-cols-2 sm:gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5">
           {paginatedTrips.map((trip, idx) => {
             const matchedDriver = drivers.find((d) => d.driver_id === trip.driver_id);
             const driverPhone = trip.driver_phone || matchedDriver?.mobile_number;
@@ -782,20 +784,10 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                 key={trip.doc_id || trip.trip_id}
                 className="relative"
               >
-                <div
-                    className={`bg-white rounded-xl border border-slate-200 transition-all shadow-sm hover:shadow-md flex flex-col justify-between overflow-hidden ${
-                    trip.status === 'IN_PROGRESS'
-                      ? 'border-slate-300 ring-1 ring-slate-200'
-                      : trip.status === 'ACCEPTED'
-                      ? 'border-slate-300 ring-1 ring-slate-200'
-                      : trip.status === 'OPEN'
-                      ? 'border-orange-300 ring-1 ring-orange-100'
-                      : 'border-slate-300'
-                  }`}
-                >
+                <div className="bg-white rounded-2xl border border-slate-200 transition-shadow shadow-sm hover:shadow-md flex flex-col justify-between overflow-hidden">
                   <div className="min-w-0 p-3 sm:p-4 space-y-3">
                     {/* 1. TOP HEADER: Trip ID, Sequence, Passenger Name, Category & Status Badge */}
-                    <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div className="flex items-start justify-between gap-3 pb-2">
                       <div>
                         {/* Passenger Name & Trip ID */}
                         <div className="flex items-center gap-2 flex-wrap">
@@ -871,7 +863,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                         {trip.customer_phone?.trim() ? (
                           <a
                             href={`tel:${trip.customer_phone}`}
-                            className="w-full sm:w-auto inline-flex items-center justify-center bg-[#009966] hover:bg-[#007a52] text-white font-bold px-4 py-2.5 rounded-lg transition cursor-pointer min-h-[44px]"
+                            className="w-full sm:w-auto inline-flex items-center justify-center bg-white hover:bg-slate-50 text-slate-900 font-bold px-4 py-2.5 rounded-lg border border-slate-200 transition cursor-pointer min-h-[44px]"
                           >
                             <span className="min-w-0 break-all text-center">Call Passenger · {trip.customer_phone}</span>
                           </a>
@@ -890,7 +882,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                     </div>
 
                     {/* 3. TRIP ROUTE STEPPER (Green Pickup to Red Dropoff with Distance) */}
-                    <div className="space-y-3 border-b border-slate-100 pb-3">
+                    <div className="space-y-3 border-t border-slate-100 pt-3">
                       {/* Pickup Address */}
                       <div className="flex items-start gap-3">
                         <div className="flex-1 min-w-0">
@@ -931,7 +923,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
 
                     {/* 4. ASSIGNED DRIVER PROFILE OR OPEN BROADCAST ALERT */}
                     {isAssigned ? (
-                      <div className="border-y border-slate-100 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="border-t border-slate-100 pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="font-black text-slate-900 text-sm sm:text-base">
@@ -957,14 +949,14 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                         {driverPhone && (
                           <a
                             href={`tel:${driverPhone}`}
-                            className="bg-[#009966] hover:bg-[#007a52] text-white font-bold px-3.5 py-2 rounded-lg text-xs flex items-center justify-center transition self-start sm:self-center min-h-[44px]"
+                            className="bg-white hover:bg-slate-50 text-slate-900 font-bold px-3.5 py-2 rounded-lg border border-slate-200 text-xs flex items-center justify-center transition self-start sm:self-center min-h-[44px]"
                           >
                             <span>Call Driver ({driverPhone})</span>
                           </a>
                         )}
                       </div>
                     ) : (
-                      <div className="border-y border-slate-100 py-2.5 flex items-center justify-between gap-3">
+                      <div className="border-t border-slate-100 pt-3 flex items-center justify-between gap-3">
                         <div>
                           <div className="text-xs font-bold text-slate-800">
                             <span>Waiting for Driver Assignment</span>
@@ -977,7 +969,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                     )}
 
                     {/* 5. FARE & SECURITY START OTP BOX */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-y border-slate-100 py-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-100 pt-3">
                       {/* Fare Summary */}
                       <div className="flex flex-col justify-between">
                         <div className="flex items-center justify-between">
@@ -986,7 +978,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                           </span>
                         </div>
                         <div className="mt-1.5">
-                          <span className="text-xl sm:text-2xl font-black text-orange-700 tracking-tight tabular-nums">
+                          <span className="text-xl sm:text-2xl font-black text-emerald-600 tracking-tight tabular-nums">
                             ₹{trip.final_fare || trip.estimated_fare || 0}
                           </span>
                           <div className="text-[10px] text-slate-500 font-medium">
@@ -996,7 +988,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                       </div>
 
                       {/* Security OTP Start Box */}
-                      <div className="flex flex-col justify-between sm:border-l sm:border-slate-100 sm:pl-3">
+                      <div className="rounded-xl bg-slate-100 p-3 flex flex-col justify-between sm:border-l-0 sm:pl-3">
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                             Security Start OTP
@@ -1035,7 +1027,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
 
                           <button
                             onClick={() => onOpenTrackingModal(trip)}
-                            className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3.5 py-2 rounded-lg flex items-center justify-center cursor-pointer transition min-h-[44px]"
+                            className="w-full bg-white hover:bg-slate-50 text-slate-900 font-bold text-xs px-3.5 py-2 rounded-lg border border-slate-200 flex items-center justify-center cursor-pointer transition min-h-[44px]"
                           >
                             <span>Share Link</span>
                           </button>
@@ -1060,7 +1052,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
 
                           <button
                             onClick={() => onOpenTrackingModal(trip)}
-                            className="border border-orange-300 text-orange-700 hover:bg-orange-50 font-bold text-xs px-3.5 py-2 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition self-stretch sm:self-auto min-h-[38px]"
+                            className="border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 font-bold text-xs px-3.5 py-2 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition self-stretch sm:self-auto min-h-[38px]"
                           >
                             <span>Generate Tracking Link</span>
                           </button>
@@ -1070,19 +1062,19 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                   </div>
 
                   {/* 7. OPERATIONAL ACTION TOOLBAR (Touch-Friendly 44px Target Buttons on Every Card) */}
-                  <div className="border-t border-slate-200 p-3 sm:p-4 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="border-t border-slate-100 p-3 sm:p-4 flex items-center justify-between gap-2 flex-wrap">
                     {trip.status === 'OPEN' && (
                       <>
                         <button
                           onClick={() => onOpenAssignModal(trip)}
-                          className="bg-[#FF9800] hover:bg-[#e68900] active:bg-[#cc7a00] text-white font-bold text-xs px-4 py-2.5 rounded-lg transition flex items-center justify-center cursor-pointer min-h-[44px] flex-1 sm:flex-none"
+                          className="bg-slate-900 hover:bg-slate-700 active:bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-lg transition flex items-center justify-center cursor-pointer min-h-[44px] flex-1 sm:flex-none"
                         >
                           <span>Assign Driver</span>
                         </button>
                         <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                           <button
                             onClick={() => onOpenEditModal(trip)}
-                            className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs px-3 py-2.5 rounded-lg border border-slate-200 transition flex items-center justify-center cursor-pointer min-h-[44px]"
+                            className="bg-slate-900 hover:bg-slate-700 text-white font-bold text-xs px-3 py-2.5 rounded-lg border border-slate-900 transition flex items-center justify-center cursor-pointer min-h-[44px]"
                             title="Edit Trip Details"
                           >
                             <span>Edit</span>
@@ -1109,14 +1101,14 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                       <div className="flex items-center gap-1.5 shrink-0 ml-auto flex-wrap">
                         <button
                           onClick={() => handleUnassignClick(trip)}
-                          className="bg-white hover:bg-amber-50 text-amber-900 font-bold text-xs px-3 py-2.5 rounded-lg border border-amber-300 transition flex items-center justify-center cursor-pointer min-h-[44px]"
+                          className="bg-white hover:bg-slate-50 text-slate-900 font-bold text-xs px-3 py-2.5 rounded-lg border border-slate-200 transition flex items-center justify-center cursor-pointer min-h-[44px]"
                           title="Unassign Driver and Return to Queue"
                         >
                           <span>Unassign</span>
                         </button>
                         <button
                           onClick={() => onOpenEditModal(trip)}
-                          className="bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs px-3 py-2.5 rounded-xl border border-slate-200 transition flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px]"
+                          className="bg-slate-900 hover:bg-slate-700 text-white font-bold text-xs px-3 py-2.5 rounded-lg border border-slate-900 transition flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px]"
                           title="Edit Trip Details"
                         >
                           <span>Edit</span>
@@ -1135,7 +1127,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
                       <div className="flex items-center gap-1.5 shrink-0 ml-auto flex-wrap">
                         <button
                           onClick={() => onOpenEditModal(trip)}
-                          className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs px-3 py-2.5 rounded-lg border border-slate-200 transition flex items-center justify-center cursor-pointer min-h-[44px]"
+                          className="bg-slate-900 hover:bg-slate-700 text-white font-bold text-xs px-3 py-2.5 rounded-lg border border-slate-900 transition flex items-center justify-center cursor-pointer min-h-[44px]"
                           title="Edit Trip Details"
                         >
                           <span>Edit</span>

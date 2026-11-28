@@ -104,7 +104,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
         </header>
 
         <main className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-          <section className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2">
+          <section className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2">
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Pickup</p>
               <p className="mt-1 break-words text-sm font-medium leading-snug text-slate-900">{trip.pickup_location}</p>
@@ -159,7 +159,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
                 const isBusy = Boolean(ongoingTrip);
 
                 return (
-                  <article key={drv.driver_id} className={`rounded-xl border bg-white p-4 transition ${isBusy ? 'border-slate-200 bg-slate-50/70' : 'border-slate-200 hover:border-amber-300'}`}>
+                  <article key={drv.driver_id} className={`rounded-xl border bg-white p-4 shadow-sm transition ${isBusy ? 'border-slate-200 bg-slate-50/70' : 'border-slate-200 hover:border-slate-400'}`}>
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                       <div className="grid min-w-0 flex-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="min-w-0 sm:col-span-2 lg:col-span-1">
@@ -207,7 +207,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
                               setAssigningDriverId(null);
                             }
                           }}
-                          className="min-h-10 shrink-0 rounded-lg bg-amber-500 px-4 text-xs font-bold text-slate-950 transition hover:bg-amber-600 disabled:opacity-50 sm:w-28"
+                          className="min-h-10 shrink-0 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white transition hover:bg-slate-700 disabled:opacity-50 sm:w-28"
                         >
                           {assigningDriverId === drv.driver_id ? 'Assigning...' : 'Assign'}
                         </button>

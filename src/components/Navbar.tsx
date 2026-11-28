@@ -64,7 +64,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   setIsMenuDrawerOpen,
   onLogout,
 }) => {
-  const [isSearchOpenMobile, setIsSearchOpenMobile] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
 
   const openTripCount = trips.filter((t) => t.status === 'OPEN').length;
@@ -73,21 +72,21 @@ export const Navbar: React.FC<NavbarProps> = ({
   const getTabTitle = (tab: AdminTab) => {
     switch (tab) {
       case 'dispatch':
-        return { title: '', subtitle: '' };
+        return { title: 'Dashboard' };
       case 'analytics':
-        return { title: 'Fleet Analytics & Performance', subtitle: 'Real-time revenue, category mix & driver performance' };
+        return { title: 'Fleet Analytics & Performance' };
       case 'radar':
-        return { title: 'Live Fleet Radar & Tracking', subtitle: 'Real-time vehicle GPS telemetry, active routes & geofencing' };
+        return { title: 'Live Fleet Radar & Tracking' };
       case 'drivers':
-        return { title: 'Driver & Fleet Management', subtitle: 'Active roster, KYC verification & device binding' };
+        return { title: 'Driver & Fleet Management' };
       case 'trips':
-        return { title: 'Trip History & Ledger', subtitle: 'Comprehensive audit logs, customer fares & route history' };
+        return { title: 'Trip History & Ledger' };
       default:
-        return { title: 'Dashboard', subtitle: 'Fleet Management Console' };
+        return { title: 'Dashboard' };
     }
   };
 
-  const { title, subtitle } = getTabTitle(activeTab);
+  const { title } = getTabTitle(activeTab);
 
   const tabletNavItems: {
     id: AdminTab;
@@ -129,9 +128,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
         <div className="w-full px-3 sm:px-6 min-[768px]:max-[1024px]:px-4 lg:mx-auto lg:max-w-[1760px] lg:px-6 xl:px-8 2xl:px-10">
-          <div className="flex min-h-14 items-center justify-between gap-1 py-2 sm:min-h-16 sm:gap-4">
+          <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 py-2.5 sm:min-h-16 sm:gap-4 sm:py-3">
             {/* Left Header Title / Breadcrumb (Desktop) & Mobile Brand */}
             <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
               {/* Mobile Drawer Hamburger Button */}
@@ -146,18 +145,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               {activeTab !== 'dispatch' && (
                 <>
                   {/* Desktop Section Title */}
-                  <div className="hidden min-w-0 flex-1 lg:block">
-                    <h1 className="break-words text-sm font-bold leading-tight tracking-tight text-slate-900">
+                  <div className="hidden min-w-0 flex-1 items-center md:flex">
+                    <h1 className="break-words text-base font-bold leading-tight tracking-tight text-slate-950">
                       {title}
                     </h1>
-                    <p className="break-words text-[11px] leading-tight text-slate-400">
-                      {subtitle}
-                    </p>
                   </div>
 
                   {/* Mobile Section Title */}
-                  <div className="min-w-0 flex-1 lg:hidden">
-                    <h1 className="break-words text-xs font-bold leading-tight text-slate-900 sm:text-sm">
+                  <div className="min-w-0 flex-1 md:hidden">
+                    <h1 className="break-words text-sm font-bold leading-tight text-slate-950 sm:text-base">
                       {title.split('&')[0].trim()}
                     </h1>
                   </div>
@@ -166,7 +162,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             {/* Middle Search Bar */}
-            <div className={`flex-1 hidden md:block lg:flex-none lg:w-[clamp(360px,32vw,440px)] lg:max-w-[440px] ${activeTab === 'dispatch' ? 'mx-3 lg:mx-4' : 'mx-2 lg:mx-3'}`}>
+            <div className="hidden w-full md:block md:max-w-[360px] md:flex-1 lg:max-w-[440px]">
               <div className="relative">
                 <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                 <input
@@ -174,7 +170,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   placeholder="Search anything (trips, driver name, vehicle #, OTP)..."
                   value={globalSearchQuery}
                   onChange={(e) => setGlobalSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200/80 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 rounded-lg pl-9 pr-8 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 transition outline-none lg:min-h-10 lg:bg-white lg:py-2 lg:pl-10 lg:pr-9 lg:text-sm lg:shadow-sm"
+                  className="min-h-9 w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-8 text-sm text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
                 />
                 {globalSearchQuery && (
                   <button
@@ -189,30 +185,21 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Right Action Toolbar: Clean, Minimalist Single Hub */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              {/* Mobile Search Toggle */}
-              <button
-                onClick={() => setIsSearchOpenMobile(!isSearchOpenMobile)}
-                className="md:hidden rounded-xl p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:p-2 cursor-pointer"
-                aria-label="Toggle search"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-
               {/* Connection Status Indicator */}
               <div
-                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100/80 border border-slate-200/60 text-xs font-semibold text-slate-700 select-none"
+                className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 select-none"
                 title={`Cloud Status: ${connectionStatusText}`}
               >
-                <span className={`w-2 h-2 rounded-full ${isFirebaseConnected ? 'bg-emerald-500' : 'bg-amber-500'} ${isSyncing ? 'animate-ping' : ''}`} />
-                <span className="text-[11px] font-bold text-slate-600 min-[768px]:max-[836px]:hidden">
-                  {isFirebaseConnected ? 'Cloud Live' : 'Sandbox'}
+                <span className={`h-2 w-2 rounded-full ${isFirebaseConnected ? 'bg-emerald-500' : 'bg-amber-500'} ${isSyncing ? 'animate-ping' : ''}`} />
+                <span className="text-[11px] font-semibold">
+                  {isFirebaseConnected ? 'Live' : 'Offline'}
                 </span>
               </div>
 
               {/* Single Settings Hub Entry */}
               <button
                 onClick={() => onOpenSettingsModal('system')}
-                className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/90 px-2 py-1.5 text-xs font-bold text-slate-700 shadow-2xs transition-all hover:bg-slate-200/90 hover:text-slate-950 active:scale-[0.98] sm:px-3 cursor-pointer"
+                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-950 active:scale-[0.98] sm:px-3 cursor-pointer"
                 title="System Settings & Security Controls"
               >
                 <Settings className="w-4 h-4 text-slate-600" />
@@ -226,7 +213,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {onLogout && (
                 <button
                   onClick={onLogout}
-                  className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-100/90 px-2 py-1.5 text-xs font-bold text-slate-600 shadow-2xs transition-all hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] sm:px-3 cursor-pointer"
+                  className="flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] sm:px-3 cursor-pointer"
                   title="Log Out of Console"
                 >
                   <LogOut className="w-4 h-4" />
@@ -236,9 +223,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          {/* Mobile Expanded Search Bar */}
-          {isSearchOpenMobile && (
-            <div className="md:hidden py-2 border-t border-slate-100 animate-in fade-in slide-in-from-top-1">
+          {/* Mobile Search Bar */}
+          <div className="w-full border-t border-slate-100 py-2 md:hidden">
               <div className="relative">
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
@@ -247,7 +233,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   placeholder="Search trips, drivers, phone..."
                   value={globalSearchQuery}
                   onChange={(e) => setGlobalSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+                  className="min-h-9 w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
                 />
                 {globalSearchQuery && (
                   <button
@@ -259,7 +245,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 )}
               </div>
             </div>
-          )}
           {/* Tablet Page Switcher Navigation Bar (Visible on Tablet screens sm:flex lg:hidden across all pages) */}
           <div className="hidden sm:flex lg:hidden items-center justify-between pt-2 pb-2.5 border-t border-slate-100 gap-2 overflow-x-auto no-scrollbar select-none min-[768px]:max-[1024px]:overflow-visible">
             <div className="flex items-center gap-1.5 shrink-0 min-[768px]:max-[1024px]:min-w-0 min-[768px]:max-[1024px]:flex-1">

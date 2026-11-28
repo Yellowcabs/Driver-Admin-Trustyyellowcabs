@@ -1,10 +1,8 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { FirestoreDriver, DriverStatus, VehicleCategory } from '../types';
 import {
   Users,
   Plus,
-  Search,
-  Filter,
   Phone,
   PhoneCall,
   Car,
@@ -23,7 +21,6 @@ import {
   LayoutGrid,
   List,
   Check,
-  X,
   Zap,
   ChevronLeft,
   ChevronRight,
@@ -126,11 +123,12 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
 }) => {
   const [statusFilter, setStatusFilter] = useState<string>('ONLINE');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
-  const [searchQuery, setSearchQuery] = useState<string>('');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [editingDriver, setEditingDriver] = useState<FirestoreDriver | null>(null);
   const [editDriverStep, setEditDriverStep] = useState<1 | 2 | 3>(1);
   const [isSavingEdit, setIsSavingEdit] = useState<boolean>(false);
+  const editSaveInFlightRef = useRef(false);
+  const editFormRef = useRef<HTMLFormElement | null>(null);
   const [editFeedback, setEditFeedback] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [driverToDelete, setDriverToDelete] = useState<FirestoreDriver | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
@@ -262,7 +260,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
         if (drvCat !== filterCat) return false;
       }
 
-      const q = (searchQuery || globalSearchQuery).trim().toLowerCase();
+      const q = globalSearchQuery.trim().toLowerCase();
       if (q) {
         const matchName = drv.driver_name.toLowerCase().includes(q);
         const matchId = drv.driver_id.toLowerCase().includes(q);
@@ -273,7 +271,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
 
       return true;
     });
-  }, [drivers, statusFilter, categoryFilter, searchQuery, globalSearchQuery, now]);
+  }, [drivers, statusFilter, categoryFilter, globalSearchQuery, now]);
 
   // Pagination for 2000+ drivers
   const totalPages = Math.ceil(filteredDrivers.length / DRIVERS_PER_PAGE) || 1;
@@ -281,7 +279,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, globalSearchQuery, statusFilter, categoryFilter]);
+  }, [globalSearchQuery, statusFilter, categoryFilter]);
 
   useEffect(() => {
     if (currentPage > totalPages) setCurrentPage(totalPages);
@@ -317,7 +315,8 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
 
   const handleSaveEdit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!editingDriver) return;
+    if (!editingDriver || editSaveInFlightRef.current) return;
+    editSaveInFlightRef.current = true;
     setIsSavingEdit(true);
     setEditFeedback(null);
     try {
@@ -339,140 +338,62 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
       });
     } finally {
       setIsSavingEdit(false);
+      editSaveInFlightRef.current = false;
     }
+  };
+
+  const navigateEditDriverStep = (step: 1 | 2 | 3) => {
+    setEditDriverStep(step);
   };
 
   return (
     <div className="space-y-4 sm:space-y-6 min-[768px]:max-[1024px]:space-y-4 lg:space-y-5">
-      {/* Overview KPI Cards */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 min-[768px]:max-[900px]:grid-cols-3 min-[900px]:max-[1024px]:grid-cols-5 min-[768px]:max-[1024px]:gap-3 lg:grid-cols-5 w-full min-w-0">
-        {/* Total Registered */}
-        <div
-          onClick={() => setStatusFilter('ALL')}
-          className={`min-w-0 bg-white p-3 sm:p-4 rounded-lg border transition-all cursor-pointer ${
-            statusFilter === 'ALL'
-              ? 'border-slate-800 ring-2 ring-slate-800/10'
-              : 'border-slate-200/80 hover:border-slate-300'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2">
-            <p className="break-words text-[11px] font-semibold uppercase leading-tight tracking-wider text-slate-500 sm:text-xs">
-              Total Drivers
-            </p>
-          </div>
-          <div className="mt-2 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2 flex-wrap min-w-0">
-            <span className="block max-w-full whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-bold leading-none tracking-tight text-slate-900 tabular-nums min-[768px]:max-[1024px]:text-[clamp(0.875rem,1.7vw,1rem)] lg:text-[clamp(0.875rem,1.25vw,1.5rem)]">
-              {totalFleet}
-            </span>
-
-          </div>
-        </div>
-
-        {/* Online Fleet */}
-        <div
-          onClick={() => setStatusFilter('ONLINE')}
-          className={`min-w-0 bg-white p-3 sm:p-4 rounded-lg border transition-all cursor-pointer ${
-            statusFilter === 'ONLINE'
-              ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/20'
-              : 'border-slate-200/80 hover:border-emerald-300'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2">
-            <p className="break-words text-[11px] font-semibold uppercase leading-tight tracking-wider text-slate-500 sm:text-xs">
-              Online
-            </p>
-          </div>
-          <div className="mt-2 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2 flex-wrap min-w-0">
-            <span className="block max-w-full whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-bold leading-none tracking-tight text-emerald-600 tabular-nums min-[768px]:max-[1024px]:text-[clamp(0.875rem,1.7vw,1rem)] lg:text-[clamp(0.875rem,1.25vw,1.5rem)]">
-              {onlineDrivers.length}
-            </span>
-
-          </div>
-        </div>
-
-        {/* Active Verified */}
-        <div
-          onClick={() => setStatusFilter('ACTIVE')}
-          className={`min-w-0 bg-white p-3 sm:p-4 rounded-lg border transition-all cursor-pointer ${
-            statusFilter === 'ACTIVE'
-              ? 'border-sky-500 ring-2 ring-sky-500/20 bg-sky-50/20'
-              : 'border-slate-200/80 hover:border-sky-300'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2">
-            <p className="break-words text-[11px] font-semibold uppercase leading-tight tracking-wider text-slate-500 sm:text-xs">
-              Active
-            </p>
-          </div>
-          <div className="mt-2 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2 flex-wrap min-w-0">
-            <span className="block max-w-full whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-bold leading-none tracking-tight text-emerald-600 tabular-nums min-[768px]:max-[1024px]:text-[clamp(0.875rem,1.7vw,1rem)] lg:text-[clamp(0.875rem,1.25vw,1.5rem)]">
-              {activeKyc.length}
-            </span>
-
-          </div>
-        </div>
-
-        {/* Blocked */}
-        <div
-          onClick={() => setStatusFilter('BLOCKED')}
-          className={`min-w-0 bg-white p-3 sm:p-4 rounded-lg border transition-all cursor-pointer ${
-            statusFilter === 'BLOCKED'
-              ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20'
-              : 'border-slate-200/80 hover:border-rose-300'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2">
-            <p className="break-words text-[11px] font-semibold uppercase leading-tight tracking-wider text-slate-500 sm:text-xs">
-              Blocked
-            </p>
-          </div>
-          <div className="mt-2 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2 flex-wrap min-w-0">
-            <span className="block max-w-full whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-bold leading-none tracking-tight text-rose-600 tabular-nums min-[768px]:max-[1024px]:text-[clamp(0.875rem,1.7vw,1rem)] lg:text-[clamp(0.875rem,1.25vw,1.5rem)]">
-              {blockedDrivers.length}
-            </span>
-
-          </div>
-        </div>
-
-        {/* Office Dues Pending */}
-        <div
-          onClick={() => {
-            setStatusFilter(statusFilter === 'WITH_DUES' ? 'ALL' : 'WITH_DUES');
-            setCurrentPage(1);
-          }}
-          className={`min-w-0 bg-white p-3 sm:p-4 rounded-lg border transition-all cursor-pointer col-span-2 lg:col-span-1 ${
-            statusFilter === 'WITH_DUES'
-              ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/30'
-              : 'border-slate-200/80 hover:border-amber-300'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2">
-            <p className="break-words text-[11px] font-semibold uppercase leading-tight tracking-wider text-slate-500 sm:text-xs">
-              Office Due
-            </p>
-          </div>
-          <div className="mt-2 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2 flex-wrap min-w-0">
-            <span className="block max-w-full whitespace-nowrap text-[clamp(0.875rem,4vw,1.5rem)] font-bold leading-none tracking-tight text-amber-600 tabular-nums min-[768px]:max-[1024px]:text-[clamp(0.875rem,1.7vw,1rem)] lg:text-[clamp(0.875rem,1.25vw,1.5rem)]">
-              ₹{totalDueAmount.toLocaleString('en-IN')}
-            </span>
-            <span className={`break-words text-sm font-medium leading-tight ${driversWithDue.length > 0 ? 'text-orange-700' : 'text-emerald-700'}`}>
-              {driversWithDue.length > 0 ? `${driversWithDue.length} due` : 'Cleared'}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-        {[
-          { id: 'SUB_ACTIVE', label: 'Active Subscriptions', count: activeSubscriptions.length, color: 'emerald' },
-          { id: 'SUB_EXPIRED', label: 'Expired Subscriptions', count: expiredSubscriptions.length, color: 'rose' },
-          { id: 'SUB_NONE', label: 'No Subscription', count: noSubscriptions.length, color: 'slate' },
-        ].map((summary) => (
-          <button key={summary.id} type="button" onClick={() => setStatusFilter(statusFilter === summary.id ? 'ALL' : summary.id)} className={`rounded-lg border bg-white p-3 text-left transition sm:p-4 ${statusFilter === summary.id ? (summary.color === 'emerald' ? 'border-emerald-500 ring-2 ring-emerald-500/20' : summary.color === 'rose' ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-slate-500 ring-2 ring-slate-500/20') : 'border-slate-200/80 hover:border-slate-300'}`}>
-            <p className="text-[10px] font-semibold uppercase leading-tight tracking-wider text-slate-500 sm:text-xs">{summary.label}</p>
-            <span className={`mt-2 block text-lg font-bold tabular-nums ${summary.color === 'emerald' ? 'text-emerald-600' : summary.color === 'rose' ? 'text-rose-600' : 'text-slate-600'}`}>{summary.count}</span>
+      {/* Grouped Overview Cards */}
+      <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+        <section className="min-w-0 rounded-[20px] bg-white p-4 shadow-[0_4px_16px_rgba(15,23,42,0.06)] sm:p-5">
+          <h3 className="text-sm font-semibold text-slate-900">Fleet Overview</h3>
+          <button type="button" onClick={() => setStatusFilter('ALL')} className="mt-3 flex w-full items-center justify-between border-b border-slate-200 pb-3 text-left">
+            <span className="text-sm text-slate-600">Total Drivers</span>
+            <span className="text-xl font-bold text-slate-950 tabular-nums">{totalFleet}</span>
           </button>
-        ))}
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <button type="button" onClick={() => setStatusFilter('ONLINE')} className="text-left">
+              <span className="block text-xs text-slate-500">Online</span>
+              <span className="mt-1 block text-lg font-bold text-emerald-600 tabular-nums">{onlineDrivers.length}</span>
+            </button>
+            <button type="button" onClick={() => setStatusFilter('ACTIVE')} className="text-left">
+              <span className="block text-xs text-slate-500">Active</span>
+              <span className="mt-1 block text-lg font-bold text-emerald-600 tabular-nums">{activeKyc.length}</span>
+            </button>
+            <button type="button" onClick={() => setStatusFilter('BLOCKED')} className="text-left">
+              <span className="block text-xs text-slate-500">Blocked</span>
+              <span className="mt-1 block text-lg font-bold text-rose-600 tabular-nums">{blockedDrivers.length}</span>
+            </button>
+          </div>
+          <button type="button" onClick={() => { setStatusFilter(statusFilter === 'WITH_DUES' ? 'ALL' : 'WITH_DUES'); setCurrentPage(1); }} className="mt-3 flex w-full items-center justify-between border-t border-slate-200 pt-3 text-left">
+            <span className="text-sm text-slate-600">Office Due</span>
+            <span className="text-lg font-bold text-emerald-600 tabular-nums">₹{totalDueAmount.toLocaleString('en-IN')}</span>
+          </button>
+        </section>
+
+        <section className="min-w-0 rounded-[20px] bg-white p-4 shadow-[0_4px_16px_rgba(15,23,42,0.06)] sm:p-5">
+          <h3 className="text-sm font-semibold text-slate-900">Subscription Overview</h3>
+          {[
+            { id: 'SUB_ACTIVE', label: 'Active Subscriptions', count: activeSubscriptions.length, color: 'bg-emerald-500' },
+            { id: 'SUB_EXPIRED', label: 'Expired Subscriptions', count: expiredSubscriptions.length, color: 'bg-rose-500' },
+            { id: 'SUB_NONE', label: 'No Subscription', count: noSubscriptions.length, color: 'bg-slate-500' },
+          ].map((summary) => (
+            <button key={summary.id} type="button" onClick={() => setStatusFilter(statusFilter === summary.id ? 'ALL' : summary.id)} className="mt-3 block w-full text-left">
+              <span className="flex items-center justify-between gap-2 text-sm">
+                <span className="text-slate-600">{summary.label}</span>
+                <span className={`font-bold tabular-nums ${summary.id === 'SUB_ACTIVE' ? 'text-emerald-600' : summary.id === 'SUB_EXPIRED' ? 'text-rose-600' : 'text-slate-700'}`}>{summary.count}</span>
+              </span>
+              <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-slate-100">
+                <span className={`block h-full rounded-full ${summary.color}`} style={{ width: `${totalFleet ? Math.min(100, (summary.count / totalFleet) * 100) : 0}%` }} />
+              </span>
+            </button>
+          ))}
+        </section>
       </div>
 
       {/* Filter and Actions Bar */}
@@ -494,7 +415,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
               {/* Quick Register Driver Button */}
               <button
                 onClick={onOpenNewDriverModal}
-                className="bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-black text-xs px-2.5 py-1.5 rounded-xl flex items-center gap-1 shadow-2xs min-h-[38px] cursor-pointer select-none active:scale-95 transition"
+                className="rounded-xl bg-slate-900 px-2.5 py-1.5 text-xs font-black text-white shadow-2xs transition hover:bg-slate-800 active:scale-95 flex min-h-[38px] items-center gap-1 cursor-pointer select-none"
                 title="Register New Driver"
               >
                 <span>Add Driver</span>
@@ -502,73 +423,24 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
             </div>
           </div>
 
-          {/* Full-width Touch-friendly Search Box */}
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search name, ID, phone or vehicle"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full bg-slate-50 hover:bg-slate-100/60 focus:bg-white border border-slate-200/90 rounded-xl px-3 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 min-h-[44px] transition-all font-medium"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setCurrentPage(1);
-                }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer min-h-[32px] min-w-[32px] flex items-center justify-center active:scale-90 transition"
-                title="Clear search"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Touch-Friendly Swipeable Status Filter Chips with Counts */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-1 px-1">
-            {[
-              { id: 'ALL', label: 'All', count: totalFleet, badge: 'bg-slate-200 text-slate-700' },
-              { id: 'ONLINE', label: 'Online', count: onlineDrivers.length, badge: 'bg-emerald-100 text-emerald-800 font-bold', dot: 'bg-emerald-500' },
-              { id: 'ACTIVE', label: 'Active', count: activeKyc.length, badge: 'bg-sky-100 text-sky-800 font-bold' },
-              { id: 'OFFLINE', label: 'Offline', count: offlineDriversCount, badge: 'bg-slate-100 text-slate-600' },
-              { id: 'BLOCKED', label: 'Blocked', count: blockedDrivers.length, badge: 'bg-rose-100 text-rose-800 font-bold' },
-              { id: 'WITH_DUES', label: 'Has Due', count: driversWithDue.length, badge: 'bg-amber-400 text-slate-950 font-black' },
-              { id: 'SUB_ACTIVE', label: 'Subscribed', count: activeSubscriptions.length, badge: 'bg-emerald-100 text-emerald-800 font-bold' },
-              { id: 'SUB_EXPIRED', label: 'Expired', count: expiredSubscriptions.length, badge: 'bg-rose-100 text-rose-800 font-bold' },
-              { id: 'SUB_NONE', label: 'No Subscription', count: noSubscriptions.length, badge: 'bg-slate-100 text-slate-600' },
-            ].map((tab) => {
-              const isActive = statusFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    setStatusFilter(tab.id);
-                    setCurrentPage(1);
-                  }}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer select-none shrink-0 min-h-[42px] active:scale-95 ${
-                    isActive
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-slate-100/90 text-slate-600 hover:text-slate-900 hover:bg-slate-200/80 border border-slate-200/60'
-                  }`}
-                >
-                  {tab.dot && <span className={`w-1.5 h-1.5 rounded-full ${tab.dot} shrink-0`}></span>}
-                  <span className="whitespace-nowrap">{tab.label}</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums whitespace-nowrap ${
-                      isActive ? 'bg-white/20 text-white font-black' : tab.badge
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Compact Driver Status Dropdown; search remains in the page header */}
+          <label className="block text-xs font-semibold text-slate-600">Driver Status
+            <select
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-400"
+            >
+              <option value="ALL">All Drivers ({totalFleet})</option>
+              <option value="ACTIVE">Active ({activeKyc.length})</option>
+              <option value="ONLINE">Online ({onlineDrivers.length})</option>
+              <option value="OFFLINE">Offline ({offlineDriversCount})</option>
+              <option value="BLOCKED">Blocked ({blockedDrivers.length})</option>
+              <option value="WITH_DUES">Has Due ({driversWithDue.length})</option>
+              <option value="SUB_ACTIVE">Subscribed ({activeSubscriptions.length})</option>
+              <option value="SUB_EXPIRED">Expired ({expiredSubscriptions.length})</option>
+              <option value="SUB_NONE">No Subscription ({noSubscriptions.length})</option>
+            </select>
+          </label>
 
           {/* 2-Column Secondary Row: Category Selector & 1-Tap Reset */}
           <div className="grid grid-cols-2 gap-2 pt-0.5">
@@ -609,12 +481,11 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
             </div>
 
             {/* Reset Filters / Count Pill */}
-            {statusFilter !== 'ALL' || categoryFilter !== 'ALL' || searchQuery ? (
+            {statusFilter !== 'ALL' || categoryFilter !== 'ALL' || globalSearchQuery ? (
               <button
                 onClick={() => {
                   setStatusFilter('ALL');
                   setCategoryFilter('ALL');
-                  setSearchQuery('');
                   setCurrentPage(1);
                 }}
                 className="w-full text-xs font-bold text-amber-950 bg-amber-50 hover:bg-amber-100 active:bg-amber-200 border border-amber-300 px-3 py-2 rounded-xl flex items-center justify-center gap-1.5 min-h-[44px] active:scale-95 cursor-pointer transition shadow-2xs"
@@ -632,30 +503,25 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
 
         {/* ===================== DESKTOP / TABLET LAYOUT (sm+) ===================== */}
         <div className="hidden sm:flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-          {/* Left Filter Tabs - Wrapping so NO options are hidden */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {['ALL', 'ACTIVE', 'ONLINE', 'OFFLINE', 'BLOCKED', 'WITH_DUES', 'SUB_ACTIVE', 'SUB_EXPIRED', 'SUB_NONE'].map((st) => (
-              <button
-                key={st}
-                onClick={() => {
-                  setStatusFilter(st);
-                  setCurrentPage(1);
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer shrink-0 flex items-center gap-1.5 ${
-                  statusFilter === st
-                    ? 'bg-slate-900 text-white shadow-2xs'
-                    : 'bg-slate-100/90 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
-                }`}
-              >
-                <span>{st === 'WITH_DUES' ? 'Has Due' : st === 'SUB_ACTIVE' ? 'Subscribed' : st === 'SUB_EXPIRED' ? 'Expired' : st === 'SUB_NONE' ? 'No Subscription' : st === 'ACTIVE' ? 'Active' : st}</span>
-                {st === 'WITH_DUES' && driversWithDue.length > 0 && (
-                  <span className="ml-0.5 text-[10px] font-bold bg-amber-500 text-slate-950 px-1.5 py-0.2 rounded-full">
-                    {driversWithDue.length}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
+          {/* Compact Driver Status Dropdown */}
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+            <span className="whitespace-nowrap">Driver Status</span>
+            <select
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+              className="min-h-9 min-w-[170px] rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-400"
+            >
+              <option value="ALL">All Drivers ({totalFleet})</option>
+              <option value="ACTIVE">Active ({activeKyc.length})</option>
+              <option value="ONLINE">Online ({onlineDrivers.length})</option>
+              <option value="OFFLINE">Offline ({offlineDriversCount})</option>
+              <option value="BLOCKED">Blocked ({blockedDrivers.length})</option>
+              <option value="WITH_DUES">Has Due ({driversWithDue.length})</option>
+              <option value="SUB_ACTIVE">Subscribed ({activeSubscriptions.length})</option>
+              <option value="SUB_EXPIRED">Expired ({expiredSubscriptions.length})</option>
+              <option value="SUB_NONE">No Subscription ({noSubscriptions.length})</option>
+            </select>
+          </label>
 
           {/* Right Search, Category & Registration */}
           <div className="flex flex-wrap items-center gap-2">
@@ -691,40 +557,12 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
               </select>
             </div>
 
-            {/* Search Box with clear button */}
-            <div className="relative flex-1 min-w-[150px] sm:w-52">
-              <input
-                type="text"
-                placeholder="Search name, ID, phone or vehicle"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setCurrentPage(1);
-                  }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
-                  title="Clear search"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
             {/* Clear active filters button */}
-            {(statusFilter !== 'ALL' || categoryFilter !== 'ALL' || searchQuery) && (
+            {(statusFilter !== 'ALL' || categoryFilter !== 'ALL' || globalSearchQuery) && (
               <button
                 onClick={() => {
                   setStatusFilter('ALL');
                   setCategoryFilter('ALL');
-                  setSearchQuery('');
                   setCurrentPage(1);
                 }}
                 className="text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2.5 py-2 rounded-lg transition cursor-pointer flex items-center gap-1 active:scale-95"
@@ -737,7 +575,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
             {/* Register Driver Button */}
             <button
               onClick={onOpenNewDriverModal}
-              className="flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-bold px-3.5 py-2 rounded-lg text-xs shadow-2xs transition cursor-pointer shrink-0"
+              className="flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-slate-800 cursor-pointer shrink-0"
             >
                 <span>Add Driver</span>
             </button>
@@ -1265,9 +1103,9 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
       {/* Edit Driver Modal (Responsive Clean Step-by-Step UI) */}
       {editingDriver && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-50 animate-in fade-in duration-150">
-          <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col px-4 py-5 sm:px-6 sm:py-8 min-[768px]:max-[1024px]:max-w-3xl min-[768px]:max-[1024px]:py-6 lg:px-8">
+          <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col px-4 py-4 sm:px-6 sm:py-6 min-[768px]:max-[1024px]:max-w-3xl min-[768px]:max-[1024px]:py-5 lg:px-8">
             {/* Header: Clean, modern, no bulky icon container */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm shrink-0">
               <div className="min-w-0 pr-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="text-base font-semibold text-slate-950">Edit Driver Profile</h3>
@@ -1283,7 +1121,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
                   setEditDriverStep(1);
                   setEditFeedback(null);
                 }}
-                className="min-h-10 px-1 text-sm font-medium text-slate-600 transition-colors hover:text-slate-950 cursor-pointer shrink-0"
+                className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950 cursor-pointer shrink-0"
                 aria-label="Close"
               >
                 Back to Drivers
@@ -1291,14 +1129,14 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
             </div>
 
             {/* Step-by-Step Progress Navigation Tabs */}
-            <div className="mt-3 grid grid-cols-3 gap-2 shrink-0">
+            <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm shrink-0">
               <button
                 type="button"
-                onClick={() => setEditDriverStep(1)}
+                onClick={() => navigateEditDriverStep(1)}
                 className={`min-h-10 rounded-lg border px-2 text-xs font-medium transition flex items-center justify-center cursor-pointer ${
                   editDriverStep === 1
-                    ? 'border-orange-300 bg-orange-50 text-orange-900'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-orange-200 hover:text-slate-900'
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-transparent bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
                 <span className="truncate">Profile</span>
@@ -1306,11 +1144,11 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
 
               <button
                 type="button"
-                onClick={() => setEditDriverStep(2)}
+                onClick={() => navigateEditDriverStep(2)}
                 className={`min-h-10 rounded-lg border px-2 text-xs font-medium transition flex items-center justify-center cursor-pointer ${
                   editDriverStep === 2
-                    ? 'border-orange-300 bg-orange-50 text-orange-900'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-orange-200 hover:text-slate-900'
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-transparent bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
                 <span className="truncate">Vehicle</span>
@@ -1318,11 +1156,11 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
 
               <button
                 type="button"
-                onClick={() => setEditDriverStep(3)}
+                onClick={() => navigateEditDriverStep(3)}
                 className={`min-h-10 rounded-lg border px-2 text-xs font-medium transition flex items-center justify-center cursor-pointer ${
                   editDriverStep === 3
-                    ? 'border-orange-300 bg-orange-50 text-orange-900'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-orange-200 hover:text-slate-900'
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-transparent bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
                 <span className="truncate">Office Dues</span>
@@ -1343,10 +1181,10 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
             )}
 
             {/* Step Body */}
-            <form onSubmit={handleSaveEdit} className="mt-3 flex-1 overflow-y-auto space-y-4 text-xs pr-0.5">
+            <form ref={editFormRef} onSubmit={(event) => event.preventDefault()} className="mt-3 flex-1 overflow-y-auto overscroll-contain space-y-4 rounded-xl text-xs pr-0.5">
               {/* STEP 1: DRIVER PROFILE & IDENTITY */}
               {editDriverStep === 1 && (
-                <div className="space-y-3.5 animate-in fade-in duration-150">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3.5 animate-in fade-in duration-150">
                   <div>
                     <label className="block text-slate-700 font-bold mb-1.5">
                       Driver Name
@@ -1444,7 +1282,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
 
               {/* STEP 2: VEHICLE & CREDENTIALS */}
               {editDriverStep === 2 && (
-                <div className="space-y-3.5 animate-in fade-in duration-150">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3.5 animate-in fade-in duration-150">
                   <div>
                     <label className="block text-slate-700 font-bold mb-1.5">
                       Vehicle Number
@@ -1481,7 +1319,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
                           }
                           className={`min-h-10 rounded-lg px-1 text-xs font-medium border transition cursor-pointer text-center ${
                             (editingDriver.vehicle_category || '').toUpperCase() === cat
-                              ? 'bg-orange-500 text-slate-950 border-orange-600 font-semibold'
+                              ? 'bg-slate-900 text-white border-slate-900 font-semibold'
                               : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                           }`}
                         >
@@ -1506,7 +1344,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
                           !['MINI', 'SEDAN', 'SUV', 'SUV+', 'INNOVA', 'INNOVA CRYSTA'].includes(
                             (editingDriver.vehicle_category || '').toUpperCase()
                           )
-                            ? 'bg-orange-500 text-slate-950 border-orange-600 font-semibold'
+                            ? 'bg-slate-900 text-white border-slate-900 font-semibold'
                             : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                         }`}
                       >
@@ -1553,7 +1391,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
                             expiry_date: d.toISOString().split('T')[0],
                           });
                         }}
-                        className="text-[10px] bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold px-2 py-0.5 rounded-md cursor-pointer transition"
+                        className="text-[10px] bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-2 py-0.5 rounded-md cursor-pointer transition"
                         title="Set to 1 Year from today"
                       >
                         Add 1 Year
@@ -1590,7 +1428,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
 
               {/* STEP 3: OFFICE DUES & PAYMENT SETTINGS */}
               {editDriverStep === 3 && (
-                <div className="space-y-3.5 animate-in fade-in duration-150">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3.5 animate-in fade-in duration-150">
                   <div>
                     <label className="block text-slate-700 font-bold mb-1.5">
                       Office Due (₹)
@@ -1654,8 +1492,8 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
                           }
                           className={`min-h-11 rounded-lg border px-2 text-left text-xs font-medium transition cursor-pointer ${
                             (editingDriver.payment_note || DEFAULT_PAYMENT_NOTE) === preset
-                              ? 'bg-orange-50 border-orange-300 text-orange-900'
-                              : 'bg-white border-slate-200 text-slate-700 hover:border-orange-300 hover:bg-orange-50'
+                              ? 'bg-slate-900 border-slate-900 text-white'
+                              : 'bg-white border-slate-200 text-slate-700 hover:border-slate-400 hover:bg-slate-50'
                           }`}
                         >
                           <span className="break-words">{preset}</span>
@@ -1705,7 +1543,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
                               office_upi_id: '123mdcreation@okaxis',
                             })
                           }
-                          className="rounded-md border border-orange-300 px-2.5 py-1 text-xs font-medium text-orange-700 transition-colors hover:bg-orange-50 cursor-pointer"
+                          className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
                         >
                           Choose Default ID
                         </button>
@@ -1767,16 +1605,20 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
                   {editDriverStep < 3 ? (
                     <button
                       type="button"
-                      onClick={() => setEditDriverStep((s) => (s < 3 ? ((s + 1) as 1 | 2 | 3) : s))}
-                      className="min-h-[46px] rounded-lg bg-orange-500 px-4 text-sm font-semibold text-slate-950 hover:bg-orange-600 cursor-pointer"
+                      onClick={() => navigateEditDriverStep(editDriverStep === 1 ? 2 : 3)}
+                      className="min-h-[46px] rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700 cursor-pointer"
                     >
                       <span>Next: {editDriverStep === 1 ? 'Vehicle' : 'Office Dues'}</span>
                     </button>
                   ) : (
                     <button
-                      type="submit"
+                      type="button"
                       disabled={isSavingEdit}
-                      className="min-h-[46px] rounded-lg bg-orange-500 px-4 text-sm font-semibold text-slate-950 hover:bg-orange-600 cursor-pointer disabled:opacity-50"
+                      onClick={() => {
+                        if (editFormRef.current && !editFormRef.current.reportValidity()) return;
+                        void handleSaveEdit();
+                      }}
+                      className="min-h-[46px] rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700 cursor-pointer disabled:opacity-50"
                     >
                       {isSavingEdit ? (
                         <>

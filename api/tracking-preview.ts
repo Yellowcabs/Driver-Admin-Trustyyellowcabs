@@ -36,7 +36,7 @@ export default async function handler(req: PreviewRequest, res: PreviewResponse)
     if (!shellResponse.ok) throw new Error(`App shell request failed: ${shellResponse.status}`);
 
     let html = await shellResponse.text();
-    html = html.replace(/<title>[^<]*<\/title>/i, '');
+    html = html.replace(/<title>[^<]*<\/title>/i, '<title>Booking Confirmed</title>');
     html = removeMeta(html, 'name', 'description');
     html = removeMeta(html, 'property', 'og:title');
     html = removeMeta(html, 'property', 'og:description');

@@ -77,9 +77,9 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
         manifest: {
           id: '/',
-          name: 'Trusty Yellow Cab Admin',
+          name: 'Trusty Yellow Cabs',
           short_name: 'Trusty Admin',
-          description: 'PWA dispatch & fleet admin console for Trusty Yellow Cab',
+          description: 'Booking Confirmed',
           theme_color: '#ffffff',
           background_color: '#FFFFFF',
           display: 'standalone',

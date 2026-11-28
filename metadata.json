@@ -1,6 +1,6 @@
 {
-  "name": "Remix Copy of Remix Remix Trusty Yellow Cab Admin",
-  "description": "Comprehensive PWA dispatch \u0026 fleet admin console for Trusty Yellow Cab driver app and Firestore backend.",
+  "name": "Trusty Yellow Cabs",
+  "description": "Booking Confirmed",
   "requestFramePermissions": [
     "geolocation"
   ],

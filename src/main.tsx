@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { PwaUpdatePrompt } from './components/PwaUpdatePrompt.tsx';
 import './index.css';
 
 // Public tracking/privacy pages do not register the admin service worker. Do not
@@ -14,7 +15,29 @@ if (typeof window !== 'undefined') {
     if (!isTrackingPage) {
       navigator.serviceWorker
         .register('/sw.js')
-        .then((registration) => registration.update())
+        .then((registration) => {
+          let notifiedWorker: ServiceWorker | null = null;
+
+          const notifyIfUpdateIsWaiting = (worker: ServiceWorker | null) => {
+            if (!worker || worker.state !== 'installed' || !navigator.serviceWorker.controller || worker === notifiedWorker) return;
+            notifiedWorker = worker;
+            window.dispatchEvent(new CustomEvent<ServiceWorkerRegistration>('pwa:update-available', { detail: registration }));
+          };
+
+          if (registration.waiting) notifyIfUpdateIsWaiting(registration.waiting);
+          registration.addEventListener('updatefound', () => {
+            const installingWorker = registration.installing;
+            installingWorker?.addEventListener('statechange', () => notifyIfUpdateIsWaiting(installingWorker));
+          });
+
+          const checkForUpdate = () => {
+            if (document.visibilityState === 'visible') void registration.update();
+          };
+
+          checkForUpdate();
+          document.addEventListener('visibilitychange', checkForUpdate);
+          window.addEventListener('pageshow', checkForUpdate);
+        })
         .catch(() => {});
     }
   }
@@ -23,5 +46,6 @@ if (typeof window !== 'undefined') {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
+    <PwaUpdatePrompt />
   </StrictMode>
 );

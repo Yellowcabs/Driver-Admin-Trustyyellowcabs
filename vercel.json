@@ -11,7 +11,8 @@
       "has": [
         {
           "type": "query",
-          "key": "track"
+          "key": "track",
+          "value": ".+"
         }
       ],
       "destination": "/api/tracking-preview"

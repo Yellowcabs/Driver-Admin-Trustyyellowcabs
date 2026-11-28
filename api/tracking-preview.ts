@@ -40,16 +40,22 @@ export default async function handler(req: PreviewRequest, res: PreviewResponse)
     html = removeMeta(html, 'name', 'description');
     html = removeMeta(html, 'property', 'og:title');
     html = removeMeta(html, 'property', 'og:description');
+    html = removeMeta(html, 'property', 'og:site_name');
+    html = removeMeta(html, 'property', 'og:url');
     html = removeMeta(html, 'name', 'twitter:title');
     html = removeMeta(html, 'name', 'twitter:description');
     html = removeMeta(html, 'name', 'twitter:card');
     html = removeMeta(html, 'name', 'twitter:image');
+    html = removeMeta(html, 'name', 'application-name');
+    html = removeMeta(html, 'name', 'apple-mobile-web-app-title');
     html = replaceOrInsertMeta(html, 'og:image', `<meta property="og:image" content="${imageUrl}" />`);
     html = replaceOrInsertMeta(html, 'og:image:secure_url', `<meta property="og:image:secure_url" content="${imageUrl}" />`);
     html = replaceOrInsertMeta(html, 'og:image:type', '<meta property="og:image:type" content="image/jpeg" />');
     html = replaceOrInsertMeta(html, 'og:type', '<meta property="og:type" content="website" />');
 
-    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    res.setHeader('CDN-Cache-Control', 'no-store');
+    res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.status(200).send(html);
   } catch (error) {

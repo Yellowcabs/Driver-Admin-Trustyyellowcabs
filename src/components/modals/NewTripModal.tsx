@@ -85,6 +85,22 @@ const CATEGORY_DEFAULT_RATES: Record<
 const fareInputValue = (value: number | null | undefined) =>
   typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
 
+const NOTE_SUGGESTIONS = [
+  'Call Center Booking',
+  'கால் சென்டர் புக்கிங்',
+  'Call Center Booking – Ask Customer for Exact Pickup Location',
+  'கால் சென்டர் புக்கிங் – வாடிக்கையாளரிடம் சரியான பிக்கப் இடத்தைக் கேட்கவும்.',
+  'Toll & Parking Extra',
+  'டோல் மற்றும் பார்க்கிங் கட்டணம் கூடுதல்',
+  'Outstation Trip',
+  'வெளியூர் பயணம்',
+  'Round Trip (இருவழிப் பயணம்)',
+  'வாடிக்கையாளரிடம் கூடுதல் கட்டணம் வசூலிக்கக் கூடாது.',
+  'Custom Note',
+] as const;
+
+const getNoteLines = (value: string) => value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+
 export const NewTripModal: React.FC<NewTripModalProps> = ({
   isOpen,
   onClose,
@@ -133,6 +149,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
   const [dispatchType, setDispatchType] = useState<DispatchType>('RADIUS');
   const [radiusKms, setRadiusKms] = useState('5');
   const [notes, setNotes] = useState('');
+  const [isNoteSuggestionsOpen, setIsNoteSuggestionsOpen] = useState(false);
   const [sendSmsNotification, setSendSmsNotification] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitInFlightRef = useRef(false);
@@ -147,6 +164,23 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
   // OTP - Optional! Starts blank
   const [otp, setOtp] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const toggleNoteSuggestion = useCallback((suggestion: string) => {
+    setNotes((currentNotes) => {
+      const noteLines = currentNotes.split(/\r?\n/);
+      const hasMatchingLine = noteLines.some((line) => line.trim() === suggestion);
+
+      if (hasMatchingLine) {
+        return noteLines.filter((line) => line.trim() !== suggestion).join('\n');
+      }
+
+      const existingNotes = currentNotes.trimEnd();
+      return existingNotes ? `${existingNotes}\n${suggestion}` : suggestion;
+    });
+  }, []);
+
+  const isNoteSuggestionSelected = (suggestion: string) =>
+    getNoteLines(notes).includes(suggestion);
 
   // Booking flow state (1: booking details, 2: dispatch & confirmation)
   const [mobileStep, setMobileStep] = useState<1 | 2 | 3 | 4>(1);
@@ -256,6 +290,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
     setDispatchType('RADIUS');
     setRadiusKms('5');
     setNotes('');
+    setIsNoteSuggestionsOpen(false);
     setSendSmsNotification(true);
     setOtp('');
     setErrorMessage(null);
@@ -933,12 +968,57 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Notes <span className="text-slate-400 font-normal">(Optional)</span>
                   </label>
-                  <input
-                    type="text"
+                  <div className="relative mb-2">
+                    <button
+                      type="button"
+                      aria-expanded={isNoteSuggestionsOpen}
+                      aria-controls="new-ride-note-suggestions"
+                      onClick={() => setIsNoteSuggestionsOpen((open) => !open)}
+                      className="flex min-h-10 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs text-slate-900 transition hover:border-slate-300 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 sm:text-sm lg:min-h-11 lg:rounded-xl lg:px-3.5"
+                    >
+                      <span>Select suggested notes</span>
+                      <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${isNoteSuggestionsOpen ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {isNoteSuggestionsOpen && (
+                      <div
+                        id="new-ride-note-suggestions"
+                        className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg lg:rounded-xl"
+                      >
+                        <div className="max-h-64 overflow-y-auto p-1.5 sm:max-h-72">
+                          {NOTE_SUGGESTIONS.map((suggestion) => (
+                            <label
+                              key={suggestion}
+                              className="flex min-w-0 cursor-pointer items-start gap-2 rounded-md px-2.5 py-2 text-xs text-slate-900 transition hover:bg-slate-50 sm:text-sm"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isNoteSuggestionSelected(suggestion)}
+                                onChange={() => toggleNoteSuggestion(suggestion)}
+                                className="mt-0.5 h-4 w-4 shrink-0 accent-slate-900"
+                              />
+                              <span className="min-w-0 whitespace-normal break-words leading-5">{suggestion}</span>
+                            </label>
+                          ))}
+                        </div>
+                        <div className="flex justify-end border-t border-slate-100 p-2">
+                          <button
+                            type="button"
+                            onClick={() => setIsNoteSuggestionsOpen(false)}
+                            className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/20"
+                          >
+                            Done
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <textarea
                     placeholder="Notes..."
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="h-10 lg:h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 shadow-2xs focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 sm:text-sm lg:rounded-xl lg:px-3.5"
+                    rows={2}
+                    className="min-h-10 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 shadow-2xs focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 sm:text-sm lg:rounded-xl lg:px-3.5"
                   />
                 </div>
               </div>

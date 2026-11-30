@@ -983,9 +983,11 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                     {isNoteSuggestionsOpen && (
                       <div
                         id="new-ride-note-suggestions"
-                        className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg lg:rounded-xl"
+                        role="dialog"
+                        aria-label="Suggested notes"
+                        className="mt-1 flex w-full min-h-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm lg:rounded-xl"
                       >
-                        <div className="max-h-64 overflow-y-auto p-1.5 sm:max-h-72">
+                        <div className="min-h-0 max-h-[min(20rem,45dvh)] flex-1 overflow-y-auto overscroll-contain p-1.5 touch-pan-y sm:max-h-[min(24rem,50dvh)] lg:max-h-[min(28rem,55vh)]">
                           {NOTE_SUGGESTIONS.map((suggestion) => (
                             <label
                               key={suggestion}
@@ -997,11 +999,11 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                                 onChange={() => toggleNoteSuggestion(suggestion)}
                                 className="mt-0.5 h-4 w-4 shrink-0 accent-slate-900"
                               />
-                              <span className="min-w-0 whitespace-normal break-words leading-5">{suggestion}</span>
+                              <span className="min-w-0 flex-1 whitespace-normal break-words leading-5">{suggestion}</span>
                             </label>
                           ))}
                         </div>
-                        <div className="flex justify-end border-t border-slate-100 p-2">
+                        <div className="flex shrink-0 justify-end border-t border-slate-100 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
                           <button
                             type="button"
                             onClick={() => setIsNoteSuggestionsOpen(false)}

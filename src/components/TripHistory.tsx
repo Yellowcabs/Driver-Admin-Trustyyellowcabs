@@ -52,6 +52,69 @@ interface TripHistoryProps {
 const getTripFare = (trip: FirestoreTrip): number =>
   trip.status === 'COMPLETED' ? trip.final_fare ?? 0 : trip.final_fare ?? trip.estimated_fare ?? 0;
 
+const IST_TIME_ZONE = 'Asia/Kolkata';
+const IST_OFFSET_MINUTES = 330;
+
+const getIstDateParts = (timestamp: number) => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: IST_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(timestamp));
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return {
+    year: Number(values.year),
+    month: Number(values.month),
+    day: Number(values.day),
+  };
+};
+
+const getIstDateKey = (timestamp: number) => {
+  const { year, month, day } = getIstDateParts(timestamp);
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+};
+
+const getIstDateStart = (dateKey: string) => {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return Date.UTC(year, month - 1, day) - IST_OFFSET_MINUTES * 60 * 1000;
+};
+
+const matchesRevenueDateFilter = (
+  trip: FirestoreTrip,
+  dateFilter: DateFilterPreset,
+  appliedCustomStartDate: string,
+  appliedCustomEndDate: string,
+  now: number,
+) => {
+  if (dateFilter === 'ALL') return true;
+
+  const tripTime = trip.completed_at || trip.created_at || 0;
+  if (!tripTime) return false;
+
+  const nowParts = getIstDateParts(now);
+  const todayKey = `${nowParts.year}-${String(nowParts.month).padStart(2, '0')}-${String(nowParts.day).padStart(2, '0')}`;
+  const tripDateKey = getIstDateKey(tripTime);
+
+  if (dateFilter === 'TODAY') return tripDateKey === todayKey;
+  if (dateFilter === 'MONTH') return tripDateKey.slice(0, 7) === todayKey.slice(0, 7);
+
+  if (dateFilter === 'WEEK') {
+    const weekStart = getIstDateStart(todayKey) - 6 * 24 * 60 * 60 * 1000;
+    const weekEnd = getIstDateStart(todayKey) + 24 * 60 * 60 * 1000 - 1;
+    return tripTime >= weekStart && tripTime <= weekEnd;
+  }
+
+  if (dateFilter === 'CUSTOM') {
+    if (!appliedCustomStartDate || !appliedCustomEndDate) return false;
+    const start = getIstDateStart(appliedCustomStartDate);
+    const end = getIstDateStart(appliedCustomEndDate) + 24 * 60 * 60 * 1000 - 1;
+    return tripTime >= start && tripTime <= end;
+  }
+
+  return true;
+};
+
 const getTripDistance = (trip: FirestoreTrip): number | null =>
   trip.distance_km !== undefined && trip.distance_km !== null ? trip.distance_km : null;
 
@@ -431,6 +494,16 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
 
   // Quick stats across full ledger
   const completedTrips = useMemo(() => trips.filter((t) => t.status === 'COMPLETED'), [trips]);
+  const revenueCardTrips = useMemo(
+    () => completedTrips.filter((trip) => matchesRevenueDateFilter(
+      trip,
+      dateFilter,
+      appliedCustomStartDate,
+      appliedCustomEndDate,
+      Date.now(),
+    )),
+    [completedTrips, dateFilter, appliedCustomStartDate, appliedCustomEndDate]
+  );
   const inProgressTrips = useMemo(
     () => trips.filter((t) => t.status === 'IN_PROGRESS' || t.status === 'ACCEPTED'),
     [trips]
@@ -444,10 +517,15 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
     );
   }, [completedTrips]);
 
+  const revenueCardTotal = useMemo(
+    () => revenueCardTrips.reduce((sum, trip) => sum + getTripFare(trip), 0),
+    [revenueCardTrips]
+  );
+
   const avgFare = completedTrips.length > 0 ? Math.round(totalRevenue / completedTrips.length) : 0;
 
   const mobileRevenueChart = useMemo(() => {
-    const orderedTrips = [...completedTrips].sort(
+    const orderedTrips = [...revenueCardTrips].sort(
       (a, b) => new Date(a.completed_at || a.created_at).getTime() - new Date(b.completed_at || b.created_at).getTime()
     );
     if (!orderedTrips.length) return { linePath: '', areaPath: '' };
@@ -481,57 +559,17 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
       linePath,
       areaPath: `${linePath} L ${points[points.length - 1].x},28 L ${points[0].x},28 Z`,
     };
-  }, [completedTrips]);
+  }, [revenueCardTrips]);
 
   // Date Filter Predicate
   const matchesDateFilter = (trip: FirestoreTrip): boolean => {
-    if (dateFilter === 'ALL') return true;
-
-    const tripTime = trip.completed_at || trip.created_at || 0;
-    if (!tripTime) return true;
-
-    const tripDate = new Date(tripTime);
-    const now = new Date();
-
-    if (dateFilter === 'TODAY') {
-      return (
-        tripDate.getDate() === now.getDate() &&
-        tripDate.getMonth() === now.getMonth() &&
-        tripDate.getFullYear() === now.getFullYear()
-      );
-    }
-
-    if (dateFilter === 'WEEK') {
-      const sevenDaysAgo = new Date();
-      sevenDaysAgo.setHours(0, 0, 0, 0);
-      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
-      return tripTime >= sevenDaysAgo.getTime();
-    }
-
-    if (dateFilter === 'MONTH') {
-      return (
-        tripDate.getMonth() === now.getMonth() &&
-        tripDate.getFullYear() === now.getFullYear()
-      );
-    }
-
-    if (dateFilter === 'CUSTOM') {
-      if (!appliedCustomStartDate || !appliedCustomEndDate) return true;
-
-      if (appliedCustomStartDate) {
-        const start = new Date(appliedCustomStartDate);
-        start.setHours(0, 0, 0, 0);
-        if (tripTime < start.getTime()) return false;
-      }
-      if (appliedCustomEndDate) {
-        const end = new Date(appliedCustomEndDate);
-        end.setHours(23, 59, 59, 999);
-        if (tripTime > end.getTime()) return false;
-      }
-      return true;
-    }
-
-    return true;
+    return matchesRevenueDateFilter(
+      trip,
+      dateFilter,
+      appliedCustomStartDate,
+      appliedCustomEndDate,
+      Date.now(),
+    );
   };
 
   // Filtered trips memoized
@@ -848,6 +886,12 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
 
   // Export to CSV
   const exportToCSV = () => {
+    if (!visibleFilteredTrips.length) {
+      setStorageCleanNotification('No trips to export');
+      window.setTimeout(() => setStorageCleanNotification(null), 4000);
+      return;
+    }
+
     const csvCell = (value: unknown): string => {
       let text = String(value ?? '');
       // Spreadsheet applications evaluate these prefixes as formulas. Prefixing
@@ -874,7 +918,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
       'Completed At',
     ];
 
-    const rows = filteredTrips.map((t) => [
+    const rows = visibleFilteredTrips.map((t) => [
       t.trip_id.replace(/^TRIP-?/, ''),
       t.status,
       new Date(t.created_at).toLocaleString(),
@@ -920,6 +964,12 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
   };
 
   const exportToPDF = async () => {
+    if (!visibleFilteredTrips.length) {
+      setStorageCleanNotification('No trips to export');
+      window.setTimeout(() => setStorageCleanNotification(null), 4000);
+      return;
+    }
+
     const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
     const hasUnicodeFont = await loadReceiptFont(pdf);
     const reportFont = hasUnicodeFont ? 'NotoSansTamil' : 'helvetica';
@@ -942,10 +992,10 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
       { label: 'Fare', width: 22, value: (t: FirestoreTrip) => formatAmount(getTripFare(t)) },
       { label: 'Status', width: 22, value: (t: FirestoreTrip) => t.status.replace('_', ' ') },
     ];
-    const totalTrips = filteredTrips.length;
-    const completedCount = filteredTrips.filter((t) => t.status === 'COMPLETED').length;
-    const cancelledCount = filteredTrips.filter((t) => t.status === 'CANCELLED').length;
-    const totalRevenue = filteredTrips.reduce((total, t) => total + (Number(getTripFare(t)) || 0), 0);
+    const totalTrips = visibleFilteredTrips.length;
+    const completedCount = visibleFilteredTrips.filter((t) => t.status === 'COMPLETED').length;
+    const cancelledCount = visibleFilteredTrips.filter((t) => t.status === 'CANCELLED').length;
+    const totalRevenue = visibleFilteredTrips.reduce((total, t) => total + (Number(getTripFare(t)) || 0), 0);
     const cardGap = 4;
     const cardWidth = (tableWidth - cardGap * 3) / 4;
     const drawReportHeader = () => {
@@ -1003,7 +1053,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
       let y = startY;
       drawTableHeader(y);
       y += 9;
-      filteredTrips.forEach((trip) => {
+      visibleFilteredTrips.forEach((trip) => {
         const cells = columns.map((column) => pdf.splitTextToSize(String(column.value(trip)), column.width - 4));
         const rowHeight = Math.max(9, ...cells.map((cell) => cell.length * 3.7 + 3));
         if (y + rowHeight > 194) {
@@ -1034,7 +1084,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
     };
     drawReportHeader();
     let tableEnd = 67;
-    if (filteredTrips.length) {
+    if (visibleFilteredTrips.length) {
       tableEnd = drawTable(tableEnd);
     } else {
       setReportFont();
@@ -1138,7 +1188,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
       <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
         <div className="rounded-[20px] bg-white p-4 shadow-[0_4px_16px_rgba(15,23,42,0.06)]">
           <p className="text-sm font-semibold text-slate-900">Total Revenue</p>
-          <p className="mt-2 text-2xl font-bold leading-none text-emerald-600 tabular-nums">₹{totalRevenue.toLocaleString()}</p>
+          <p className="mt-2 text-2xl font-bold leading-none text-emerald-600 tabular-nums">₹{revenueCardTotal.toLocaleString()}</p>
           <div className="mt-4 h-28 w-full overflow-hidden rounded-lg bg-emerald-50/70">
             {mobileRevenueChart.linePath ? (
               <svg viewBox="0 0 100 28" preserveAspectRatio="none" className="h-full w-full" role="img" aria-label="Revenue trend from completed trips">

@@ -118,6 +118,14 @@ const matchesRevenueDateFilter = (
 const getTripDistance = (trip: FirestoreTrip): number | null =>
   trip.distance_km !== undefined && trip.distance_km !== null ? trip.distance_km : null;
 
+const getCompletedDirectTripVehicleCategory = (
+  trip: FirestoreTrip,
+  assignedDriver: FirestoreDriver | null,
+): string => {
+  if (trip.status !== 'COMPLETED' || !trip.driver_id) return trip.vehicle_category || '';
+  return assignedDriver?.vehicle_category?.trim() || trip.vehicle_category || '';
+};
+
 const getLocationText = (value: unknown): string => {
   if (typeof value === 'string') return value.trim();
   if (typeof value === 'number') return String(value);
@@ -698,8 +706,12 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
     return drivers.find((d) => d.driver_id.trim().toUpperCase() === cleanDriverId || d.doc_id === t.driver_id) || null;
   };
 
+  const getDisplayedVehicleCategory = (t: FirestoreTrip): string =>
+    getCompletedDirectTripVehicleCategory(t, getDriverForTrip(t));
+
   const prepareReceiptFile = async (t: FirestoreTrip): Promise<{ blob: Blob; file: File; filename: string }> => {
-    const pdf = await createTripReceiptPdf(t, getReceiptDriver(t), parseFareBreakdown(t.finalized_fare_breakdown));
+    const pdfTrip = { ...t, vehicle_category: getDisplayedVehicleCategory(t) };
+    const pdf = await createTripReceiptPdf(pdfTrip, getReceiptDriver(t), parseFareBreakdown(t.finalized_fare_breakdown));
     const blob = pdf.output('blob');
     const filename = `trip_receipt_${(t.trip_id || 'trip').replace(/[^a-z0-9_-]/gi, '_')}.pdf`;
     return { blob, file: new File([blob], filename, { type: 'application/pdf' }), filename };
@@ -929,7 +941,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
       t.driver_name || 'Unassigned',
       t.driver_id || '',
       t.vehicle_number || '',
-      t.vehicle_category || '',
+      getDisplayedVehicleCategory(t),
       t.estimated_fare || 0,
       getTripFare(t),
       getTripDistance(t) ?? '',
@@ -1625,7 +1637,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="break-words text-[15px] font-bold text-slate-950">
-                        #{t.trip_id.replace(/^TRIP-?/, '')} · {t.vehicle_category || 'Mini'}
+                        #{t.trip_id.replace(/^TRIP-?/, '')} · {getDisplayedVehicleCategory(t) || 'Mini'}
                       </h3>
                       <p className="mt-1 text-[13px] text-slate-500">
                         {createdAt.toLocaleDateString('en-GB', {
@@ -1705,7 +1717,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                             <div><span className="font-medium text-slate-500">Trip ID</span><p className="font-semibold">{t.trip_id}</p></div>
                             <div><span className="font-medium text-slate-500">Customer</span><p className="font-semibold">{t.customer_name || '—'}</p></div>
                             <div><span className="font-medium text-slate-500">Driver / ID</span><p className="font-semibold">{t.driver_name || '—'}{t.driver_id ? ` / ${t.driver_id}` : ''}</p></div>
-                            <div><span className="font-medium text-slate-500">Vehicle</span><p className="font-semibold">{t.vehicle_number || '—'} · {t.vehicle_category || '—'}</p></div>
+                            <div><span className="font-medium text-slate-500">Vehicle</span><p className="font-semibold">{t.vehicle_number || '—'} · {getDisplayedVehicleCategory(t) || '—'}</p></div>
                             <div><span className="font-medium text-slate-500">Date</span><p>{formatIST(t.created_at)}</p></div>
                             <div><span className="font-medium text-slate-500">Start / End</span><p>{formatIST(t.started_at)} / {formatIST(t.completed_at)}</p></div>
                             <div className="sm:col-span-2"><span className="font-medium text-slate-500">Pickup</span><p className="break-words">{getTripPickupLocation(t) || '—'}</p></div>
@@ -1800,7 +1812,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                         #{t.trip_id.replace(/^TRIP-?/, '')}
                       </div>
                       <div className="text-[10px] text-slate-400 font-mono">
-                        {t.vehicle_category || 'Mini'}
+                        {getDisplayedVehicleCategory(t) || 'Mini'}
                       </div>
                     </td>
 
@@ -1927,7 +1939,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="break-words text-sm font-bold text-slate-950">
-                        #{t.trip_id.replace(/^TRIP-?/, '')} · {t.vehicle_category || 'Mini'}
+                        #{t.trip_id.replace(/^TRIP-?/, '')} · {getDisplayedVehicleCategory(t) || 'Mini'}
                       </h3>
                       <p className="mt-1 text-xs text-slate-500">
                         {createdAt.toLocaleDateString('en-GB', {

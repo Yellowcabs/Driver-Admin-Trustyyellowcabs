@@ -284,18 +284,70 @@ const loadReceiptFont = async (pdf: jsPDF): Promise<boolean> => {
   try {
     const response = await fetch('/fonts/NotoSansTamil.ttf');
     if (!response.ok) return false;
-    const bytes = new Uint8Array(await response.arrayBuffer());
+    const fontBuffer = await response.arrayBuffer();
+    const bytes = new Uint8Array(fontBuffer);
     let binary = '';
     for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
     const base64 = btoa(binary);
     pdf.addFileToVFS('NotoSansTamil.ttf', base64);
     pdf.addFont('NotoSansTamil.ttf', 'NotoSansTamil', 'normal');
     pdf.addFont('NotoSansTamil.ttf', 'NotoSansTamil', 'bold');
+    // jsPDF embeds the font, but its text renderer does not apply Indic
+    // OpenType shaping. Register the same embedded font with the browser so
+    // Tamil clusters are shaped before they are placed into the PDF.
+    if (typeof FontFace !== 'undefined' && typeof document !== 'undefined' && document.fonts) {
+      const fontFace = new FontFace('NotoSansTamil', fontBuffer);
+      await fontFace.load();
+      document.fonts.add(fontFace);
+    }
     pdf.setFont('NotoSansTamil', 'normal');
     return true;
   } catch {
     return false;
   }
+};
+
+const containsTamil = (value: string): boolean => /[\u0B80-\u0BFF]/u.test(value);
+
+const drawShapedTamilText = (
+  pdf: jsPDF,
+  value: string,
+  x: number,
+  y: number,
+  fontSize: number,
+  style: 'normal' | 'bold' = 'normal',
+  align: 'left' | 'center' | 'right' = 'left',
+  color = '#000000',
+) => {
+  if (!containsTamil(value) || typeof document === 'undefined') return false;
+
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+  if (!context) return false;
+
+  const scale = 4;
+  const cssFontSize = fontSize * (96 / 72);
+  context.font = `${style === 'bold' ? '700' : '400'} ${cssFontSize}px NotoSansTamil, sans-serif`;
+  const metrics = context.measureText(value);
+  const ascent = Math.ceil(metrics.actualBoundingBoxAscent || cssFontSize * 0.8);
+  const descent = Math.ceil(metrics.actualBoundingBoxDescent || cssFontSize * 0.25);
+  const padding = 2;
+  const width = Math.max(1, Math.ceil(metrics.width) + padding * 2);
+  const height = Math.max(1, ascent + descent + padding * 2);
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  context.scale(scale, scale);
+  context.font = `${style === 'bold' ? '700' : '400'} ${cssFontSize}px NotoSansTamil, sans-serif`;
+  context.fillStyle = color;
+  context.textBaseline = 'alphabetic';
+  context.fillText(value, padding, padding + ascent);
+
+  const pdfWidth = width * 25.4 / 96;
+  const pdfHeight = height * 25.4 / 96;
+  const pdfX = align === 'right' ? x - pdfWidth : align === 'center' ? x - pdfWidth / 2 : x;
+  const pdfY = y - (padding + ascent) * 25.4 / 96;
+  pdf.addImage(canvas.toDataURL('image/png'), 'PNG', pdfX, pdfY, pdfWidth, pdfHeight, undefined, 'FAST');
+  return true;
 };
 
 const createLegacyTripReceiptPdf = async (trip: FirestoreTrip, driver: FirestoreDriver | null, items: FareBreakdownItem[]): Promise<jsPDF> => {
@@ -307,10 +359,19 @@ const createLegacyTripReceiptPdf = async (trip: FirestoreTrip, driver: Firestore
   const right = width - margin;
   const text = (value: unknown) => String(value ?? '—');
   const setFont = (style: 'normal' | 'bold' = 'normal') => pdf.setFont(font, style);
+  const writePdfText = (value: string, x: number, y: number, size: number, style: 'normal' | 'bold' = 'normal', align: 'left' | 'center' | 'right' = 'left', color = '#000000') => {
+    if (!drawShapedTamilText(pdf, value, x, y, size, style, align, color)) pdf.text(value, x, y, { align });
+  };
   const rounded = (x: number, y: number, w: number, h: number, fill: [number, number, number]) => { pdf.setFillColor(...fill); pdf.roundedRect(x, y, w, h, 3, 3, 'F'); };
   const divider = (y: number) => { pdf.setDrawColor(226, 232, 240); pdf.line(margin, y, right, y); };
   const writeWrapped = (value: unknown, x: number, y: number, maxWidth: number, size = 8, color: [number, number, number] = [51, 65, 85]) => {
-    pdf.setFontSize(size); pdf.setTextColor(...color); pdf.text(pdf.splitTextToSize(text(value), maxWidth), x, y, { lineHeightFactor: 1.25 });
+    pdf.setFontSize(size); pdf.setTextColor(...color);
+    const lines = pdf.splitTextToSize(text(value), maxWidth);
+    if (lines.some(containsTamil)) {
+      lines.forEach((line: string, index: number) => writePdfText(line, x, y + index * size * 1.25 * 25.4 / 72, size, 'normal', 'left', '#0f172a'));
+    } else {
+      pdf.text(lines, x, y, { lineHeightFactor: 1.25 });
+    }
   };
   const labelValue = (label: string, value: unknown, x: number, y: number, maxWidth: number) => {
     setFont('bold'); pdf.setFontSize(7.5); pdf.setTextColor(100, 116, 139); pdf.text(label.toUpperCase(), x, y);
@@ -384,10 +445,21 @@ const createTripReceiptPdf = async (trip: FirestoreTrip, driver: FirestoreDriver
   const margin = 12;
   const right = 198;
   const setFont = (style: 'normal' | 'bold' = 'normal') => { pdf.setCharSpace(0); pdf.setFont(font, style); };
+  const writePdfText = (input: string, x: number, y: number, size: number, style: 'normal' | 'bold' = 'normal', align: 'left' | 'center' | 'right' = 'left', color = '#000000') => {
+    if (!drawShapedTamilText(pdf, input, x, y, size, style, align, color)) pdf.text(input, x, y, { align });
+  };
   const divider = (y: number) => { pdf.setDrawColor(226, 232, 240); pdf.line(margin, y, right, y); };
   const box = (x: number, y: number, w: number, h: number, fill: [number, number, number], border = false) => { pdf.setFillColor(...fill); pdf.setDrawColor(203, 213, 225); pdf.roundedRect(x, y, w, h, 3, 3, border ? 'FD' : 'F'); };
   const value = (input: unknown) => String(input ?? 'N/A');
-  const wrapped = (input: unknown, x: number, y: number, maxWidth: number, size = 8) => { pdf.setFontSize(size); pdf.text(pdf.splitTextToSize(value(input), maxWidth), x, y, { lineHeightFactor: 1.2 }); };
+  const wrapped = (input: unknown, x: number, y: number, maxWidth: number, size = 8) => {
+    pdf.setFontSize(size);
+    const lines = pdf.splitTextToSize(value(input), maxWidth);
+    if (lines.some(containsTamil)) {
+      lines.forEach((line: string, index: number) => writePdfText(line, x, y + index * size * 1.2 * 25.4 / 72, size, 'normal', 'left', '#0f172a'));
+    } else {
+      pdf.text(lines, x, y, { lineHeightFactor: 1.2 });
+    }
+  };
   const label = (name: string, input: unknown, x: number, y: number, maxWidth: number) => { setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text(name.toUpperCase(), x, y); setFont(); pdf.setTextColor(15, 23, 42); wrapped(input, x, y + 6, maxWidth, 10.5); };
 
   const logo = await loadImageData('/Trusty cabs logo.jpg');
@@ -402,15 +474,15 @@ const createTripReceiptPdf = async (trip: FirestoreTrip, driver: FirestoreDriver
 
   box(margin, 151, 186, 25, [246, 247, 249]); setFont('bold'); pdf.setFontSize(12); pdf.setTextColor(17, 24, 39); pdf.text('VEHICLE DETAILS', margin + 6, 159); pdf.setFontSize(9); pdf.text('TOTAL DISTANCE', right - 6, 159, { align: 'right' }); setFont(); pdf.setFontSize(10.5); pdf.text(`Vehicle: ${value(trip.vehicle_category)}`, margin + 6, 166); pdf.text(`Reg No: ${value(trip.vehicle_number)}`, margin + 6, 171); pdf.setFontSize(19); pdf.setFont(font, 'bold'); pdf.text(trip.distance_km == null ? 'N/A' : `${trip.distance_km.toFixed(2)} KM`, right - 6, 166, { align: 'right' }); setFont(); pdf.setFontSize(10.5); pdf.text(`Duration: ${formatDuration(trip.duration_seconds)}`, right - 6, 171, { align: 'right' });
   const isPackageTrip = trip.trip_type === 'PACKAGE' || trip.is_package;
-  if (isPackageTrip) { setFont(); pdf.setFontSize(6.5); pdf.setTextColor(100, 116, 139); pdf.text(`Package: ${value(trip.package_name)} | ${trip.included_km ?? 'N/A'} km / ${trip.included_minutes ?? 'N/A'} min`, right - 6, 174, { align: 'right' }); }
+  if (isPackageTrip) { setFont(); pdf.setFontSize(6.5); pdf.setTextColor(100, 116, 139); writePdfText(`Package: ${value(trip.package_name)} | ${trip.included_km ?? 'N/A'} km / ${trip.included_minutes ?? 'N/A'} min`, right - 6, 174, 6.5, 'normal', 'right', '#64748b'); }
 
-  setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(17, 24, 39); pdf.text('CHARGES BREAKDOWN', margin, 188); divider(192); let y = 200; items.forEach((item) => { setFont(); pdf.setFontSize(11); pdf.setTextColor(17, 24, 39); pdf.text(pdf.splitTextToSize(item.detail ? `${item.label} (${item.detail})` : item.label, 150), margin, y, { lineHeightFactor: 1.1 }); setFont('bold'); pdf.setFontSize(11); pdf.text(formatAmount(item.amount), right, y, { align: 'right' }); y += 7; }); if (!items.length) { setFont(); pdf.setFontSize(11); pdf.text('No saved fare breakdown available.', margin, y); }
+  setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(17, 24, 39); pdf.text('CHARGES BREAKDOWN', margin, 188); divider(192); let y = 200; items.forEach((item) => { setFont(); pdf.setFontSize(11); pdf.setTextColor(17, 24, 39); const chargeText = item.detail ? `${item.label} (${item.detail})` : item.label; const chargeLines = pdf.splitTextToSize(chargeText, 150); chargeLines.forEach((line: string, index: number) => writePdfText(line, margin, y + index * 11 * 1.1 * 25.4 / 72, 11, 'normal', 'left', '#111827')); setFont('bold'); pdf.setFontSize(11); pdf.text(formatAmount(item.amount), right, y, { align: 'right' }); y += 7; }); if (!items.length) { setFont(); pdf.setFontSize(11); pdf.text('No saved fare breakdown available.', margin, y); }
   setFont('bold'); pdf.setFontSize(8); pdf.setTextColor(17, 24, 39); pdf.text('Terms & Conditions', margin, 226); setFont(); pdf.setFontSize(8); pdf.setTextColor(100, 116, 139); pdf.text(['The fare is based on travel distance and waiting time. Toll, parking and', 'permit charges may apply. Terms apply.', 'Fare includes additional charges for pickup or drop outside city limits.'], margin, 232, { lineHeightFactor: 1.5 });
   box(110, 218, 88, 34, [246, 247, 249], true); setFont('bold'); pdf.setFontSize(12); pdf.setTextColor(17, 24, 39); pdf.text('GRAND TOTAL', 116, 231); setFont('bold'); pdf.setFontSize(17); pdf.text(formatAmount(trip.final_fare), 192, 231, { align: 'right' }); pdf.setDrawColor(226, 232, 240); pdf.line(116, 235, 192, 235); setFont('bold'); pdf.setFontSize(12); pdf.setTextColor(37, 99, 235); pdf.text('Balance Payable', 116, 246); pdf.setFontSize(17); pdf.text(formatAmount(trip.final_fare), 192, 246, { align: 'right' }); divider(266); setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(17, 24, 39); pdf.text('THANK YOU FOR TRAVELLING WITH US', 105, 274, { align: 'center' }); setFont(); pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text('This is a computer-generated invoice. No physical signature is required.', 105, 281, { align: 'center' });
 
   pdf.addPage(); setFont('bold'); pdf.setFontSize(15); pdf.setTextColor(17, 24, 39); pdf.text('Trusty Yellow Cabs Trusted & Verified Service', 11.5, 16); setFont(); pdf.setFontSize(10.5); pdf.text('Driver Profile - Passenger Safety Board', 11.5, 22.5); pdf.setDrawColor(209, 213, 219); pdf.line(11.5, 34.5, 198.5, 34.5); setFont('bold'); pdf.setFontSize(8.5); pdf.text('DRIVER PROFILE', 11.5, 44);
   const photo = await loadImageData(driver?.photo_url); const photoX = 11.5; const photoY = 55; const photoWidth = 50; const photoHeight = 58; if (photo) { try { const scale = Math.min((photoWidth - 2) / photo.width, (photoHeight - 2) / photo.height); const imageWidth = photo.width * scale; const imageHeight = photo.height * scale; const imageX = photoX + (photoWidth - imageWidth) / 2; const imageY = photoY + (photoHeight - imageHeight) / 2; pdf.addImage(photo.data, photo.format, imageX, imageY, imageWidth, imageHeight); pdf.setDrawColor(203, 213, 225); pdf.roundedRect(imageX, imageY, imageWidth, imageHeight, 3, 3, 'S'); } catch { /* failed image omitted */ } } else { box(photoX, photoY, photoWidth, photoHeight, [255, 255, 255], true); }
-  const profileX = 64; setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('DRIVER NAME:', profileX, 63); setFont('bold'); pdf.setFontSize(11.5); pdf.text(driver?.driver_name || trip.driver_name || 'Unassigned', profileX, 69); setFont('bold'); pdf.setFontSize(8.5); pdf.text('VEHICLE MODEL & CATEGORY:', profileX, 80); setFont('bold'); pdf.setFontSize(11.5); pdf.text(value(trip.vehicle_category || driver?.vehicle_category), profileX, 86); setFont('bold'); pdf.setFontSize(8.5); pdf.text('VEHICLE REGISTRATION NO:', profileX, 97); setFont('bold'); pdf.setFontSize(11.5); pdf.text(value(trip.vehicle_number || driver?.vehicle_number), profileX, 103);
+  const profileX = 64; setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('DRIVER NAME:', profileX, 63); setFont('bold'); pdf.setFontSize(11.5); writePdfText(driver?.driver_name || trip.driver_name || 'Unassigned', profileX, 69, 11.5, 'bold', 'left', '#111827'); setFont('bold'); pdf.setFontSize(8.5); pdf.text('VEHICLE MODEL & CATEGORY:', profileX, 80); setFont('bold'); pdf.setFontSize(11.5); writePdfText(value(trip.vehicle_category || driver?.vehicle_category), profileX, 86, 11.5, 'bold', 'left', '#111827'); setFont('bold'); pdf.setFontSize(8.5); pdf.text('VEHICLE REGISTRATION NO:', profileX, 97); setFont('bold'); pdf.setFontSize(11.5); writePdfText(value(trip.vehicle_number || driver?.vehicle_number), profileX, 103, 11.5, 'bold', 'left', '#111827');
   pdf.setDrawColor(209, 213, 219); pdf.line(11.5, 117, 198.5, 117); setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('TRUSTY YELLOW CAB • OFFICIAL DETAILS', 11.5, 128); box(11.5, 137, 187, 66, [241, 242, 244], true); setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('OFFICIAL TRANSPORT OPERATOR:', 19.5, 148); setFont('bold'); pdf.setFontSize(11); pdf.text('TRUSTY YELLOW CAB SERVICE (COIMBATORE)', 19.5, 154); setFont('bold'); pdf.setFontSize(8.5); pdf.text('REGISTERED ADDRESS:', 19.5, 164); setFont(); pdf.setFontSize(10.5); pdf.text('COIMBATORE, TAMILNADU, INDIA - 641007', 19.5, 170); setFont('bold'); pdf.setFontSize(8.5); pdf.text('CONTACT CHANNELS:', 19.5, 180); setFont(); pdf.setFontSize(10.5); pdf.text('Phone: +91 422-3596446  |  Email: trustyyellowcabs@gmail.com', 19.5, 186); pdf.text('Support website: www.trustyyellowcabs.in', 19.5, 192);
   pdf.setDrawColor(209, 213, 219); pdf.line(11.5, 265, 198.5, 265); setFont('bold'); pdf.setFontSize(9.5); pdf.setTextColor(17, 24, 39); pdf.text('TRUSTY YELLOW CAB - WE CARE FOR YOUR SAFETY', 105, 273, { align: 'center' }); setFont(); pdf.setFontSize(8); pdf.setTextColor(71, 85, 105); pdf.text('Page 2 of 2 • Computer-generated verification of the driver’s identity and registration.', 105, 279, { align: 'center' }); return pdf;
 };

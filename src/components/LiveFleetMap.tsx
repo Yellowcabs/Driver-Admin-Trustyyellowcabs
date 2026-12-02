@@ -53,6 +53,22 @@ interface LiveFleetMapProps {
   onOpenAssignModal?: (trip: FirestoreTrip) => void;
 }
 
+type FleetDriverStatus = 'IN_TRIP' | 'ONLINE' | 'OFFLINE';
+
+const tripStatusRank: Record<string, number> = {
+  OPEN: 1,
+  ACCEPTED: 2,
+  IN_PROGRESS: 3,
+  COMPLETED: 4,
+  CANCELLED: 4,
+};
+
+const getTripIdentity = (trip: FirestoreTrip) => trip.doc_id || trip.trip_id;
+
+const getTripVersion = (trip: FirestoreTrip) => Number(
+  trip.updated_at || trip.completed_at || trip.started_at || trip.accepted_at || trip.created_at || 0
+);
+
 // Custom Dark/Dispatch map style for Google Maps
 const DISPATCH_DARK_MAP_STYLE = [
   { elementType: 'geometry', stylers: [{ color: '#1e293b' }] },
@@ -182,6 +198,51 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
   const [searchLocationQuery, setSearchLocationQuery] = useState<string>('');
   const [searchSuggestions, setSearchSuggestions] = useState<PlaceSuggestion[]>([]);
   const [isSearchingLocation, setIsSearchingLocation] = useState<boolean>(false);
+
+  // current_trip_id is a denormalized hint and can lag behind the trip listener.
+  // Resolve the latest trip version first so terminal/unassigned updates win.
+  const driverStatusById = useMemo(() => {
+    const latestTripByIdentity = new Map<string, FirestoreTrip>();
+    trips.forEach((trip) => {
+      const identity = getTripIdentity(trip);
+      const previous = latestTripByIdentity.get(identity);
+      if (!previous) {
+        latestTripByIdentity.set(identity, trip);
+        return;
+      }
+
+      const versionDelta = getTripVersion(trip) - getTripVersion(previous);
+      const statusDelta =
+        (tripStatusRank[String(trip.status).trim().toUpperCase()] || 0) -
+        (tripStatusRank[String(previous.status).trim().toUpperCase()] || 0);
+      if (versionDelta > 0 || (versionDelta === 0 && statusDelta >= 0)) {
+        latestTripByIdentity.set(identity, trip);
+      }
+    });
+
+    const latestTripByDriver = new Map<string, FirestoreTrip>();
+    latestTripByIdentity.forEach((trip) => {
+      const driverId = String(trip.driver_id || '').trim();
+      if (!driverId) return;
+      const previous = latestTripByDriver.get(driverId);
+      if (!previous || getTripVersion(trip) >= getTripVersion(previous)) {
+        latestTripByDriver.set(driverId, trip);
+      }
+    });
+
+    return new Map(
+      drivers.map((driver) => {
+        const latestTrip = latestTripByDriver.get(driver.driver_id);
+        const hasOngoingTrip = String(latestTrip?.status || '').trim().toUpperCase() === 'IN_PROGRESS';
+        const status: FleetDriverStatus = hasOngoingTrip
+          ? 'IN_TRIP'
+          : driver.is_online
+          ? 'ONLINE'
+          : 'OFFLINE';
+        return [driver.driver_id, status] as const;
+      })
+    );
+  }, [drivers, trips]);
 
   const activeTrips = useMemo(
     () => trips.filter(
@@ -514,11 +575,11 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
     visibleDrivers.forEach((drv) => {
       if (!isValidGpsPosition(drv.latitude, drv.longitude)) return;
 
-      const isBusy = Boolean(drv.current_trip_id);
-      const markerColor = !drv.is_online
-        ? '#64748B' // slate offline
-        : isBusy
+      const driverStatus = driverStatusById.get(drv.driver_id) || (drv.is_online ? 'ONLINE' : 'OFFLINE');
+      const markerColor = driverStatus === 'IN_TRIP'
         ? '#9333EA' // purple in-trip
+        : driverStatus === 'OFFLINE'
+        ? '#64748B' // slate offline
         : '#10B981'; // emerald online free
 
       const iconUrl = getCarIconUrl(markerColor, drv.is_online, drv.vehicle_category);
@@ -536,8 +597,8 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
               ${escapeHtml(drv.vehicle_category)}
             </span>
           </div>
-          <div style="margin-top: 6px; font-size: 11px; color: ${drv.is_online ? '#059669' : '#64748b'}; font-weight: 700;">
-            ${drv.is_online ? 'Online' : 'Offline'}
+          <div style="margin-top: 6px; font-size: 11px; color: ${driverStatus === 'IN_TRIP' ? '#7e22ce' : driverStatus === 'ONLINE' ? '#059669' : '#64748b'}; font-weight: 700;">
+            ${driverStatus === 'IN_TRIP' ? 'In Trip' : driverStatus === 'ONLINE' ? 'Online' : 'Offline'}
           </div>
         </div>
       `;
@@ -753,6 +814,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
     visibleDrivers,
     showTripRoutes,
     activeTrips,
+    driverStatusById,
     selectedDriver,
     showRadiusGeofence,
     radiusKm,
@@ -788,8 +850,8 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
       visibleDrivers.forEach((drv) => {
         if (!isValidGpsPosition(drv.latitude, drv.longitude)) return;
 
-        const isBusy = Boolean(drv.current_trip_id);
-        const markerColor = !drv.is_online ? '#64748B' : isBusy ? '#9333EA' : '#10B981';
+        const driverStatus = driverStatusById.get(drv.driver_id) || (drv.is_online ? 'ONLINE' : 'OFFLINE');
+        const markerColor = driverStatus === 'IN_TRIP' ? '#9333EA' : driverStatus === 'OFFLINE' ? '#64748B' : '#10B981';
         const iconUrl = getCarIconUrl(markerColor, drv.is_online, drv.vehicle_category);
         const targetPosition: GpsPosition = { lat: drv.latitude, lng: drv.longitude };
         const motion = markerMotionRef.current[drv.driver_id] || {
@@ -827,8 +889,8 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
               <strong style="font-size: 13px; line-height: 1.3;">${escapeHtml(drv.driver_name)}</strong>
               <span style="font-size: 10px; color: #475569; font-weight: 700;">${escapeHtml(drv.vehicle_category)}</span>
             </div>
-            <div style="margin-top: 6px; font-size: 11px; color: ${drv.is_online ? '#059669' : '#64748B'}; font-weight: 700;">
-              ${drv.is_online ? 'Online' : 'Offline'}
+            <div style="margin-top: 6px; font-size: 11px; color: ${driverStatus === 'IN_TRIP' ? '#7e22ce' : driverStatus === 'ONLINE' ? '#059669' : '#64748B'}; font-weight: 700;">
+              ${driverStatus === 'IN_TRIP' ? 'In Trip' : driverStatus === 'ONLINE' ? 'Online' : 'Offline'}
             </div>
           </div>
         `;
@@ -895,7 +957,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
         }
       });
     });
-  }, [mapEngine, visibleDrivers, onSelectDriver]);
+  }, [mapEngine, visibleDrivers, driverStatusById, onSelectDriver]);
 
   // Recenter / Focus on selected driver
   const recenterOnDriver = (drv: FirestoreDriver) => {
@@ -991,6 +1053,10 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
       return next;
     });
   };
+
+  const selectedDriverStatus = selectedDriver
+    ? driverStatusById.get(selectedDriver.driver_id) || (selectedDriver.is_online ? 'ONLINE' : 'OFFLINE')
+    : null;
 
   if (showLayersModal) {
     return (
@@ -1620,8 +1686,8 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
                   <div className="mt-0.5 break-words text-[11px] font-mono text-slate-600">
                     {selectedDriver.vehicle_number} &middot; ID {selectedDriver.driver_id}
                   </div>
-                  <div className={`mt-1 text-[11px] font-bold ${selectedDriver.is_online ? 'text-emerald-600' : 'text-slate-500'}`}>
-                    {selectedDriver.is_online ? 'Online' : 'Offline'}
+                  <div className={`mt-1 text-[11px] font-bold ${selectedDriverStatus === 'IN_TRIP' ? 'text-purple-700' : selectedDriverStatus === 'ONLINE' ? 'text-emerald-600' : 'text-slate-500'}`}>
+                    {selectedDriverStatus === 'IN_TRIP' ? 'In Trip' : selectedDriverStatus === 'ONLINE' ? 'Online' : 'Offline'}
                   </div>
                 </div>
 
@@ -1649,7 +1715,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
                   <span>Focus Map</span>
                 </button>
 
-                {onOpenAssignModal && activeTrips.length > 0 && selectedDriver.is_online && !selectedDriver.current_trip_id && (
+                {onOpenAssignModal && activeTrips.length > 0 && selectedDriverStatus === 'ONLINE' && (
                   <button
                     onClick={() => {
                       const firstOpenTrip = activeTrips.find((t) => t.status === 'OPEN');
@@ -1703,7 +1769,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
           <div className="flex-1 space-y-0 overflow-y-auto pr-1">
             {visibleDrivers.map((drv) => {
               const isSelected = selectedDriver?.driver_id === drv.driver_id;
-              const hasTrip = Boolean(drv.current_trip_id);
+              const driverStatus = driverStatusById.get(drv.driver_id) || (drv.is_online ? 'ONLINE' : 'OFFLINE');
 
               return (
                 <div
@@ -1728,8 +1794,8 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
                           {drv.vehicle_category || 'STD'} · {drv.vehicle_number}
                         </p>
                       </div>
-                      <span className={`shrink-0 pt-0.5 text-[10px] font-semibold ${drv.is_online ? (hasTrip ? 'text-purple-700' : 'text-emerald-700') : 'text-slate-500'}`}>
-                        {drv.is_online ? (hasTrip ? 'In Trip' : 'Online') : 'Offline'}
+                      <span className={`shrink-0 pt-0.5 text-[10px] font-semibold ${driverStatus === 'IN_TRIP' ? 'text-purple-700' : driverStatus === 'ONLINE' ? 'text-emerald-700' : 'text-slate-500'}`}>
+                        {driverStatus === 'IN_TRIP' ? 'In Trip' : driverStatus === 'ONLINE' ? 'Online' : 'Offline'}
                       </span>
                     </div>
                   </div>
@@ -1793,8 +1859,8 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
                     <div className="mt-0.5 break-words text-[10px] text-slate-500">
                       {selectedDriver.vehicle_number} &middot; ID {selectedDriver.driver_id}
                     </div>
-                    <div className={`mt-1 font-semibold ${selectedDriver.is_online ? 'text-emerald-700' : 'text-slate-500'}`}>
-                      {selectedDriver.is_online ? 'Online' : 'Offline'}
+                    <div className={`mt-1 font-semibold ${selectedDriverStatus === 'IN_TRIP' ? 'text-purple-700' : selectedDriverStatus === 'ONLINE' ? 'text-emerald-700' : 'text-slate-500'}`}>
+                      {selectedDriverStatus === 'IN_TRIP' ? 'In Trip' : selectedDriverStatus === 'ONLINE' ? 'Online' : 'Offline'}
                     </div>
                   </div>
                   <button
@@ -1812,7 +1878,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
                   >
                     Call Driver
                   </a>
-                  {onOpenAssignModal && activeTrips.length > 0 && selectedDriver.is_online && !selectedDriver.current_trip_id && (
+                  {onOpenAssignModal && activeTrips.length > 0 && selectedDriverStatus === 'ONLINE' && (
                     <button
                       onClick={() => {
                         const firstOpenTrip = activeTrips.find((t) => t.status === 'OPEN');

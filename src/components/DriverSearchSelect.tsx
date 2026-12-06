@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { FirestoreDriver, FirestoreTrip, formatTripId } from '../types';
 import { DriverAvatar } from './DriverAvatar';
+import { isDriverOnlineInAdmin, useCurrentTime } from '../utils/driverOnlineStatus';
 import {
   Search,
   Car,
@@ -64,7 +65,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
   label = 'Direct Driver Assignment',
   dispatchType = 'RADIUS',
   onDispatchTypeChange,
-  radiusKms = 5,
+  radiusKms = 3,
   onRadiusChange,
   pickupLat,
   pickupLng,
@@ -79,6 +80,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
   onOpenSelectionPage,
   preserveSelectedDriverId,
 }) => {
+  const now = useCurrentTime();
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterOnlineOnly, setFilterOnlineOnly] = useState(false);
@@ -108,7 +110,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
   );
   const refLat = hasPickupCoord ? Number(pickupLat) : 11.0168;
   const refLng = hasPickupCoord ? Number(pickupLng) : 76.9558;
-  const radiusLimit = Number(radiusKms) > 0 ? Number(radiusKms) : 5;
+  const radiusLimit = Number(radiusKms) > 0 ? Number(radiusKms) : 3;
 
   // Map of driver_id -> ongoing / in-process trip (IN_PROGRESS or ACCEPTED)
   const busyDriversMap = useMemo(() => {
@@ -214,7 +216,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
     return driversWithDistance
       .filter((driver) => {
         // Online filter
-        if (filterOnlineOnly && !driver.is_online) return false;
+        if (filterOnlineOnly && !isDriverOnlineInAdmin(driver, now)) return false;
 
         // Available only filter: hide drivers with ongoing in-process trips
         const ongoingTrip = getOngoingTrip(driver.driver_id, driver.current_trip_id);
@@ -247,7 +249,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
         }
         if (a.distanceKm !== null) return -1;
         if (b.distanceKm !== null) return 1;
-        return (b.is_online ? 1 : 0) - (a.is_online ? 1 : 0);
+        return (isDriverOnlineInAdmin(b, now) ? 1 : 0) - (isDriverOnlineInAdmin(a, now) ? 1 : 0);
       });
   }, [
     driversWithDistance,
@@ -262,7 +264,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
   const nearbyRadiusCount = useMemo(() => {
     if (isOpen) {
       return driversWithDistance.filter(
-        (d) => d.is_online && d.distanceKm !== null && d.distanceKm <= radiusLimit
+        (d) => isDriverOnlineInAdmin(d, now) && d.distanceKm !== null && d.distanceKm <= radiusLimit
       ).length;
     }
     // Lightweight count when closed
@@ -271,7 +273,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
     let count = 0;
     for (let i = 0; i < drivers.length; i++) {
       const d = drivers[i];
-      if (!d.is_online || d.status !== 'ACTIVE' || d.latitude == null || d.longitude == null) continue;
+      if (!isDriverOnlineInAdmin(d, now) || d.status !== 'ACTIVE' || d.latitude == null || d.longitude == null) continue;
       if (Math.abs(d.latitude - refLat) <= latDelta && Math.abs(d.longitude - refLng) <= lngDelta) {
         count++;
       }
@@ -319,7 +321,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
       const isActive = !driver.status || driver.status === 'ACTIVE';
       const isNearby = driver.distanceKm !== null && driver.distanceKm <= radiusLimit;
       const isAvailable = !getOngoingTrip(driver.driver_id, driver.current_trip_id);
-      return isActive && driver.is_online && isNearby && isAvailable;
+      return isActive && isDriverOnlineInAdmin(driver, now) && isNearby && isAvailable;
     });
   }, [selectionPage, selectionFilter, searchQuery, drivers, refLat, refLng, radiusLimit, getOngoingTrip, cleanEditLayout]);
 
@@ -328,7 +330,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
     const query = searchQuery.trim().toLowerCase();
     return drivers.filter((driver) => {
       const isActive = !driver.status || driver.status === 'ACTIVE';
-      if (!isActive || !driver.is_online || driver.latitude == null || driver.longitude == null) return false;
+      if (!isActive || !isDriverOnlineInAdmin(driver, now) || driver.latitude == null || driver.longitude == null) return false;
       const distanceKm = calculateDistanceKm(refLat, refLng, driver.latitude, driver.longitude);
       const matchesSearch = !query ||
         (driver.driver_name || '').toLowerCase().includes(query) ||
@@ -353,7 +355,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
   const selectedDriverIsEligible = Boolean(
     selectedDriverForPage &&
       (!selectedDriverForPage.status || selectedDriverForPage.status === 'ACTIVE') &&
-      selectedDriverForPage.is_online &&
+      isDriverOnlineInAdmin(selectedDriverForPage, now) &&
       !getOngoingTrip(selectedDriverForPage.driver_id, selectedDriverForPage.current_trip_id)
   );
 
@@ -464,7 +466,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
                 const isBusy = Boolean(ongoingTrip);
                 const isSelected = selectedDriverId === driver.driver_id;
                 const isEligible = Boolean(
-                  (!driver.status || driver.status === 'ACTIVE') && driver.is_online && !isBusy
+                  (!driver.status || driver.status === 'ACTIVE') && isDriverOnlineInAdmin(driver, now) && !isBusy
                 );
                 const cleanPhone = driver.mobile_number ? driver.mobile_number.replace(/\D/g, '') : '';
                 const telLink = cleanPhone
@@ -489,11 +491,11 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-sm font-bold text-slate-900">{driver.driver_name}</h3>
                         <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
-                          driver.is_online
+                          isDriverOnlineInAdmin(driver, now)
                             ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                             : 'border-slate-200 bg-slate-100 text-slate-500'
                         }`}>
-                          {driver.is_online ? 'Online' : 'Offline'}
+                          {isDriverOnlineInAdmin(driver, now) ? 'Online' : 'Offline'}
                         </span>
                       </div>
                       <p className="text-sm text-slate-600">
@@ -571,7 +573,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
                       </button>
                       {cleanEditLayout && !isEligible && (
                         <span className="col-span-2 text-center text-[11px] text-slate-500">
-                          {!driver.is_online
+                          {!isDriverOnlineInAdmin(driver, now)
                             ? 'Offline drivers cannot be assigned'
                             : driver.status && driver.status !== 'ACTIVE'
                             ? 'Inactive drivers cannot be assigned'
@@ -652,8 +654,8 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h4 className="break-words text-sm font-extrabold leading-tight text-slate-900 sm:text-base">{selectedDriver.driver_name}</h4>
-                    <span className={selectedDriver.is_online ? 'text-xs font-semibold text-emerald-700' : 'text-xs font-semibold text-slate-500'}>
-                      {selectedDriver.is_online ? 'Online' : 'Offline'}
+                    <span className={isDriverOnlineInAdmin(selectedDriver, now) ? 'text-xs font-semibold text-emerald-700' : 'text-xs font-semibold text-slate-500'}>
+                      {isDriverOnlineInAdmin(selectedDriver, now) ? 'Online' : 'Offline'}
                     </span>
                   </div>
                 </div>
@@ -722,7 +724,7 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
                     photoUrl={selectedDriver.photo_url || selectedDriver.profile_photo_url}
                     name={selectedDriver.driver_name}
                     size="lg"
-                    isOnline={selectedDriver.is_online}
+                    isOnline={isDriverOnlineInAdmin(selectedDriver, now)}
                     showStatusBadge={true}
                   />
 
@@ -730,9 +732,9 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <h4 className="font-extrabold text-slate-900 text-sm sm:text-base leading-tight">{selectedDriver.driver_name}</h4>
                       <span className="bg-amber-100 text-amber-950 text-[10px] font-mono font-black px-2 py-0.5 rounded border border-amber-300 shrink-0">{selectedDriver.driver_id}</span>
-                      <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${selectedDriver.is_online ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${selectedDriver.is_online ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                        {selectedDriver.is_online ? 'Online' : 'Offline'}
+                      <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${isDriverOnlineInAdmin(selectedDriver, now) ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${isDriverOnlineInAdmin(selectedDriver, now) ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                        {isDriverOnlineInAdmin(selectedDriver, now) ? 'Online' : 'Offline'}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap text-xs font-mono text-slate-600">
@@ -1008,9 +1010,9 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
                       <div className="flex items-center gap-2 min-w-0">
                         <span
                           className={`w-2 h-2 rounded-full shrink-0 ${
-                            driver.is_online ? 'bg-emerald-500 ring-2 ring-emerald-200' : 'bg-slate-400'
+                            isDriverOnlineInAdmin(driver, now) ? 'bg-emerald-500 ring-2 ring-emerald-200' : 'bg-slate-400'
                           }`}
-                          title={driver.is_online ? 'Driver Online' : 'Driver Offline'}
+                          title={isDriverOnlineInAdmin(driver, now) ? 'Driver Online' : 'Driver Offline'}
                         />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
@@ -1039,12 +1041,12 @@ export const DriverSearchSelect: React.FC<DriverSearchSelectProps> = ({
                         )}
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            driver.is_online
+                            isDriverOnlineInAdmin(driver, now)
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                               : 'bg-slate-100 text-slate-500 border border-slate-200'
                           }`}
                         >
-                          {driver.is_online ? '● Online' : 'Offline'}
+                          {isDriverOnlineInAdmin(driver, now) ? '● Online' : 'Offline'}
                         </span>
                         {isSelected && !isBusy && (
                           <span className="w-5 h-5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center font-black shrink-0 shadow-2xs">

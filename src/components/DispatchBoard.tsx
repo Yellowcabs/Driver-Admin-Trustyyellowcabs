@@ -58,6 +58,7 @@ import {
   ClipboardPaste,
 } from 'lucide-react';
 import { CustomerOtpSender } from './CustomerOtpSender';
+import { isDriverOnlineInAdmin, useCurrentTime } from '../utils/driverOnlineStatus';
 
 interface DispatchBoardProps {
   trips: FirestoreTrip[];
@@ -102,6 +103,7 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
   onNavigateToRules,
   onNavigateToTrips,
 }) => {
+  const now = useCurrentTime();
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [vehicleFilter, setVehicleFilter] = useState<string>('ALL');
   const [tripTypeFilter, setTripTypeFilter] = useState<string>('ALL');
@@ -127,8 +129,8 @@ export const DispatchBoard: React.FC<DispatchBoardProps> = ({
   const closedTripsCount = useMemo(() => trips.filter((t) => t.status === 'CANCELLED').length, [trips]);
 
   const onlineDrivers = useMemo(
-    () => drivers.filter((d) => d.is_online && d.status === 'ACTIVE'),
-    [drivers]
+    () => drivers.filter((d) => d.status === 'ACTIVE' && isDriverOnlineInAdmin(d, now)),
+    [drivers, now]
   );
 
   // Filtered trips for live dispatch display - Memoized for high performance

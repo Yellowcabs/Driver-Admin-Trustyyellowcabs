@@ -16,6 +16,7 @@ import { AccountDeletionPage } from './components/AccountDeletionPage';
 import { ParsedBookingData } from './services/bookingParser';
 import { getStoredFirebaseConfig } from './firebase/config';
 import { Loader2 } from 'lucide-react';
+import { isDriverOnlineInAdmin, useCurrentTime } from './utils/driverOnlineStatus';
 
 // Code-split heavy views & third-party libraries (Leaflet, Recharts) for instant initial load & zero lag
 const LiveFleetMap = lazy(() => import('./components/LiveFleetMap').then((m) => ({ default: m.LiveFleetMap })));
@@ -258,6 +259,7 @@ export default function App() {
 
 function AdminApplication({ onSessionEnded }: { onSessionEnded: () => void }) {
   const [activeTab, setActiveTab] = useState<AdminTab>('dispatch');
+  const now = useCurrentTime();
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
   const [isMenuDrawerOpen, setIsMenuDrawerOpen] = useState(false);
   const [isPrivacyRoute, setIsPrivacyRoute] = useState<boolean>(() => isPrivacyPolicyUrl());
@@ -496,7 +498,7 @@ function AdminApplication({ onSessionEnded }: { onSessionEnded: () => void }) {
   }
 
   const openTripCount = trips.filter((t) => t.status === 'OPEN').length;
-  const onlineDriverCount = drivers.filter((d) => d.is_online && d.status === 'ACTIVE').length;
+  const onlineDriverCount = drivers.filter((d) => d.status === 'ACTIVE' && isDriverOnlineInAdmin(d, now)).length;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans selection:bg-amber-500 selection:text-slate-950 antialiased overflow-x-hidden w-full max-w-full lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">

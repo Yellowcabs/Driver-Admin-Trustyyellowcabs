@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { FirestoreDriver, FirestoreTrip } from '../types';
+import { isDriverOnlineInAdmin, useCurrentTime } from '../utils/driverOnlineStatus';
 import {
   BarChart,
   Bar,
@@ -30,6 +31,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 export const FleetAnalytics: React.FC<FleetAnalyticsProps> = ({ drivers, trips }) => {
+  const now = useCurrentTime();
   // Pre-index active trip driver IDs in O(Trips) to avoid O(Drivers * Trips) loops with 5000+ drivers
   const { activeDriverIdSet, driverTripStatsMap } = useMemo(() => {
     const activeSet = new Set<string>();
@@ -59,17 +61,17 @@ export const FleetAnalytics: React.FC<FleetAnalyticsProps> = ({ drivers, trips }
   // Real database calculations directly from Firestore props in single-pass
   const totalDrivers = drivers.length;
   const onlineDrivers = useMemo(
-    () => drivers.filter((d) => d.is_online && d.status === 'ACTIVE'),
-    [drivers]
+    () => drivers.filter((d) => d.status === 'ACTIVE' && isDriverOnlineInAdmin(d, now)),
+    [drivers, now]
   );
   const activeInTripDrivers = useMemo(
     () =>
       drivers.filter(
         (d) =>
-          d.is_online &&
+          isDriverOnlineInAdmin(d, now) &&
           (Boolean(d.current_trip_id) || activeDriverIdSet.has(d.driver_id))
       ),
-    [drivers, activeDriverIdSet]
+    [drivers, activeDriverIdSet, now]
   );
   const freeDrivers = useMemo(() => {
     const busySet = new Set(activeInTripDrivers.map((d) => d.driver_id));

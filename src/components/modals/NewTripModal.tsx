@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { FirestoreTrip, FirestoreDriver, VehicleCategory, TripType, DispatchType, FareRateCard } from '../../types';
+import { isDriverOnlineInAdmin, useCurrentTime } from '../../utils/driverOnlineStatus';
 import {
   Car,
   MapPin,
@@ -110,6 +111,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
   rateCards = [],
   initialBookingData,
 }) => {
+  const now = useCurrentTime();
   const [customerName, setCustomerName] = useState('Walk-in Customer');
   const [customerPhone, setCustomerPhone] = useState('');
   const [tripType, setTripType] = useState<TripType>('REGULAR');
@@ -147,19 +149,13 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
   const [isDriverSelectionOpen, setIsDriverSelectionOpen] = useState(false);
   const [nearbyDriverCount, setNearbyDriverCount] = useState<number | null>(null);
   const [dispatchType, setDispatchType] = useState<DispatchType>('RADIUS');
-  const [radiusKms, setRadiusKms] = useState('5');
+  const [radiusKms, setRadiusKms] = useState('3');
   const [notes, setNotes] = useState('');
   const [isNoteSuggestionsOpen, setIsNoteSuggestionsOpen] = useState(false);
   const [sendSmsNotification, setSendSmsNotification] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitInFlightRef = useRef(false);
   const submissionIdRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (Number(radiusKms) > 10) {
-      setRadiusKms('5');
-    }
-  }, [radiusKms]);
 
   // OTP - Optional! Starts blank
   const [otp, setOtp] = useState('');
@@ -177,6 +173,13 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
       const existingNotes = currentNotes.trimEnd();
       return existingNotes ? `${existingNotes}\n${suggestion}` : suggestion;
     });
+  }, []);
+
+  const handleRadiusChange = useCallback((value: string) => {
+    const numericValue = Number(value);
+    if (Number.isFinite(numericValue) && numericValue >= 1 && numericValue <= 10) {
+      setRadiusKms(value);
+    }
   }, []);
 
   const isNoteSuggestionSelected = (suggestion: string) =>
@@ -288,7 +291,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
     setIsDriverSelectionOpen(false);
     setNearbyDriverCount(null);
     setDispatchType('RADIUS');
-    setRadiusKms('5');
+    setRadiusKms('3');
     setNotes('');
     setIsNoteSuggestionsOpen(false);
     setSendSmsNotification(true);
@@ -629,7 +632,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
         driver_phone: selectedDriver ? selectedDriver.mobile_number : null,
         vehicle_number: selectedDriver ? selectedDriver.vehicle_number : null,
         dispatch_type: dispatchType,
-        radius_kms: dispatchType === 'RADIUS' && radiusKms ? Number(radiusKms) : null,
+        radius_kms: dispatchType === 'RADIUS' ? Number(radiusKms) || 3 : null,
         otp: otp && otp.trim() ? otp.trim() : null,
         notes: notes.trim(),
       });
@@ -1525,7 +1528,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                    <div className="min-w-0">
                     <div className="break-words text-xs font-bold leading-tight">RADIUS GEOFENCE</div>
                     <div className={`break-words text-[10px] leading-tight ${dispatchType === 'RADIUS' ? 'text-slate-900' : 'text-slate-500'}`}>
-                      Nearby within {radiusKms || 5} km
+                      Nearby within {radiusKms || 3} km
                     </div>
                   </div>
                 </button>
@@ -1557,16 +1560,33 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                         type="number"
                         min="1"
                         max="10"
+                        step="any"
                         value={radiusKms}
-                        onChange={(e) => setRadiusKms(e.target.value)}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === '') {
+                            setRadiusKms(value);
+                            return;
+                          }
+                          const numericValue = Number(value);
+                          if (Number.isFinite(numericValue) && numericValue >= 1 && numericValue <= 10) {
+                            setRadiusKms(value);
+                          }
+                        }}
+                        onBlur={() => {
+                          const numericValue = Number(radiusKms);
+                          if (!Number.isFinite(numericValue) || numericValue < 1 || numericValue > 10) {
+                            setRadiusKms('3');
+                          }
+                        }}
                         className="w-14 h-10 text-center font-bold font-mono text-slate-900 border border-slate-300 rounded-lg px-1.5 bg-white text-sm"
                       />
                       <span className="font-bold text-slate-600">km</span>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2 pt-0.5">
-                    {[3, 5, 8, 10].map((preset) => (
+                  <div className="grid grid-cols-3 gap-2 pt-0.5 sm:grid-cols-6">
+                    {[1, 2, 3, 5, 8, 10].map((preset) => (
                       <button
                         key={preset}
                         type="button"
@@ -1593,7 +1613,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                     dispatchType={dispatchType}
                     onDispatchTypeChange={setDispatchType}
                     radiusKms={radiusKms}
-                    onRadiusChange={setRadiusKms}
+                    onRadiusChange={handleRadiusChange}
                     pickupLat={pickupLat ? Number(pickupLat) : undefined}
                     pickupLng={pickupLng ? Number(pickupLng) : undefined}
                     pickupLocation={pickupLocation}
@@ -1609,7 +1629,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                       <div className="min-w-0">
                         <h4 className="text-sm font-bold text-slate-900">Direct Driver Assignment</h4>
                         <p className="mt-1 text-xs text-slate-500">
-                          {nearbyDriverCount ?? drivers.filter((driver) => driver.status === 'ACTIVE' && driver.is_online).length} available drivers · {radiusKms} km radius
+                          {nearbyDriverCount ?? drivers.filter((driver) => driver.status === 'ACTIVE' && isDriverOnlineInAdmin(driver, now)).length} available drivers · {radiusKms || 3} km radius
                         </p>
                       </div>
                       <button
@@ -1678,7 +1698,7 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                     Mode
                   </span>
                   <span className="mt-0.5 block break-words font-semibold leading-tight text-slate-900">
-                    {dispatchType === 'BROADCAST' ? 'Broadcast' : `Radius (${radiusKms}km)`}
+                    {dispatchType === 'BROADCAST' ? 'Broadcast' : `Radius (${radiusKms || 3}km)`}
                   </span>
                 </div>
 
@@ -1696,8 +1716,8 @@ export const NewTripModal: React.FC<NewTripModalProps> = ({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-900">
                             <span className="min-w-0 break-words uppercase leading-tight">{selectedDriver.driver_name}</span>
-                            <span className={`shrink-0 font-medium ${selectedDriver.is_online ? 'text-emerald-700' : 'text-slate-500'}`}>
-                              {selectedDriver.is_online ? 'Online' : 'Offline'}
+                            <span className={`shrink-0 font-medium ${isDriverOnlineInAdmin(selectedDriver, now) ? 'text-emerald-700' : 'text-slate-500'}`}>
+                              {isDriverOnlineInAdmin(selectedDriver, now) ? 'Online' : 'Offline'}
                             </span>
                           </div>
                           <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-1 text-[11px] text-slate-600 [&>span:nth-child(2)]:hidden">

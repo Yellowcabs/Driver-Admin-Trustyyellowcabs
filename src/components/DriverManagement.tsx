@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { FirestoreDriver, DriverStatus, VehicleCategory } from '../types';
+import { isDriverOnlineInAdmin } from '../utils/driverOnlineStatus';
 import {
   Users,
   Plus,
@@ -233,9 +234,9 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
 
   // Summary counts - memoized for 2000+ driver fleet
   const totalFleet = drivers.length;
-  const onlineDrivers = useMemo(() => drivers.filter((d) => d.is_online && d.status === 'ACTIVE'), [drivers]);
+  const onlineDrivers = useMemo(() => drivers.filter((d) => d.status === 'ACTIVE' && isDriverOnlineInAdmin(d, now)), [drivers, now]);
   const activeKyc = useMemo(() => drivers.filter((d) => d.status === 'ACTIVE'), [drivers]);
-  const offlineDriversCount = useMemo(() => drivers.filter((d) => !d.is_online).length, [drivers]);
+  const offlineDriversCount = useMemo(() => drivers.filter((d) => !isDriverOnlineInAdmin(d, now)).length, [drivers, now]);
   const blockedDrivers = useMemo(() => drivers.filter((d) => d.status === 'BLOCKED'), [drivers]);
   const driversWithDue = useMemo(() => drivers.filter((d) => (d.payment_amount || 0) > 0), [drivers]);
   const totalDueAmount = useMemo(() => drivers.reduce((sum, d) => sum + (d.payment_amount || 0), 0), [drivers]);
@@ -246,8 +247,9 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
   // Filter drivers - memoized to prevent lag when interacting with UI
   const filteredDrivers = useMemo(() => {
     return drivers.filter((drv) => {
-      if (statusFilter === 'ONLINE' && !drv.is_online) return false;
-      if (statusFilter === 'OFFLINE' && drv.is_online) return false;
+      const isOnline = isDriverOnlineInAdmin(drv, now);
+      if (statusFilter === 'ONLINE' && !isOnline) return false;
+      if (statusFilter === 'OFFLINE' && isOnline) return false;
       if (statusFilter === 'ACTIVE' && drv.status !== 'ACTIVE') return false;
       if (statusFilter === 'BLOCKED' && drv.status !== 'BLOCKED') return false;
       if (statusFilter === 'WITH_DUES' && (!drv.payment_amount || drv.payment_amount <= 0)) return false;
@@ -833,7 +835,7 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
                     </td>
 
                     <td className="py-3.5 px-4">
-                      {drv.is_online ? (
+                      {isDriverOnlineInAdmin(drv, now) ? (
                         <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 text-[10px] font-medium px-2 py-0.5 rounded-full border border-emerald-200">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                           ONLINE
@@ -959,9 +961,9 @@ export const DriverManagement: React.FC<DriverManagementProps> = ({
                     </p>
                   </div>
                   <span
-                    className={`shrink-0 text-xs font-medium ${drv.is_online ? 'text-emerald-700' : 'text-slate-600'}`}
+                    className={`shrink-0 text-xs font-medium ${isDriverOnlineInAdmin(drv, now) ? 'text-emerald-700' : 'text-slate-600'}`}
                   >
-                    {drv.is_online ? 'Online' : 'Offline'}
+                    {isDriverOnlineInAdmin(drv, now) ? 'Online' : 'Offline'}
                   </span>
                 </div>
 

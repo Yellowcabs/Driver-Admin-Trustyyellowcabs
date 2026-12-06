@@ -21,6 +21,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { DriverAvatar } from './DriverAvatar';
+import { isDriverOnlineInAdmin, useCurrentTime } from '../utils/driverOnlineStatus';
 
 interface ActiveTripSpotlightProps {
   trips: FirestoreTrip[];
@@ -37,6 +38,7 @@ export const ActiveTripSpotlight: React.FC<ActiveTripSpotlightProps> = ({
   onOpenTrackingModal,
   onNavigateToRadar,
 }) => {
+  const now = useCurrentTime();
   // Find trips currently IN_PROGRESS or ACCEPTED
   const activeTrips = trips.filter(
     (t) => t.status === 'IN_PROGRESS' || t.status === 'ACCEPTED'
@@ -100,7 +102,7 @@ export const ActiveTripSpotlight: React.FC<ActiveTripSpotlightProps> = ({
             name={currentTrip.driver_name || 'Assigned Driver'}
             size="lg"
             showStatusBadge={true}
-            isOnline={assignedDriver?.is_online ?? true}
+            isOnline={assignedDriver ? isDriverOnlineInAdmin(assignedDriver, now) : false}
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between">

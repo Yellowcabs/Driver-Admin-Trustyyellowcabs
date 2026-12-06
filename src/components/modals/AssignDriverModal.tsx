@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { FirestoreDriver, FirestoreTrip } from '../../types';
+import { isDriverOnlineInAdmin, useCurrentTime } from '../../utils/driverOnlineStatus';
 
 interface AssignDriverModalProps {
   trip: FirestoreTrip | null;
@@ -16,6 +17,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
   onClose,
   onAssign,
 }) => {
+  const now = useCurrentTime();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterOnlineOnly, setFilterOnlineOnly] = useState(false);
   const [filterAvailableOnly, setFilterAvailableOnly] = useState(false);
@@ -57,7 +59,7 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
     const q = searchQuery.trim().toLowerCase();
     const result = drivers.filter((d) => {
       if (d.status !== 'ACTIVE') return false;
-      if (filterOnlineOnly && !d.is_online) return false;
+      if (filterOnlineOnly && !isDriverOnlineInAdmin(d, now)) return false;
 
       const ongoingTrip = getOngoingTripForDriver(d.driver_id, d.current_trip_id);
       if (filterAvailableOnly && ongoingTrip) return false;
@@ -72,9 +74,9 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
       const bBusy = Boolean(getOngoingTripForDriver(b.driver_id, b.current_trip_id));
       if (aBusy && !bBusy) return 1;
       if (!aBusy && bBusy) return -1;
-      return (b.is_online ? 1 : 0) - (a.is_online ? 1 : 0);
+      return (isDriverOnlineInAdmin(b, now) ? 1 : 0) - (isDriverOnlineInAdmin(a, now) ? 1 : 0);
     });
-  }, [drivers, searchQuery, filterOnlineOnly, filterAvailableOnly, busyDriversMap, trips, trip]);
+  }, [drivers, searchQuery, filterOnlineOnly, filterAvailableOnly, busyDriversMap, trips, trip, now]);
 
   const availableCount = useMemo(
     () => drivers.filter((d) => d.status === 'ACTIVE' && !getOngoingTripForDriver(d.driver_id, d.current_trip_id)).length,
@@ -177,8 +179,8 @@ export const AssignDriverModal: React.FC<AssignDriverModalProps> = ({
                         </div>
                         <div className="min-w-0">
                           <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Status</p>
-                          <p className={`mt-1 break-words text-xs font-semibold ${isBusy ? 'text-rose-600' : drv.is_online ? 'text-emerald-700' : 'text-slate-500'}`}>
-                            {isBusy ? 'On ongoing trip' : drv.is_online ? 'Online · Available' : 'Offline · Available'}
+                          <p className={`mt-1 break-words text-xs font-semibold ${isBusy ? 'text-rose-600' : isDriverOnlineInAdmin(drv, now) ? 'text-emerald-700' : 'text-slate-500'}`}>
+                            {isBusy ? 'On ongoing trip' : isDriverOnlineInAdmin(drv, now) ? 'Online · Available' : 'Offline · Available'}
                           </p>
                         </div>
                       </div>

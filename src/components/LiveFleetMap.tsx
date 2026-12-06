@@ -37,6 +37,7 @@ import {
   PlaceSuggestion,
 } from '../services/googleMapsService';
 import { getCarIconDataUrl } from '../utils/carIcon';
+import { isDriverOnlineInAdmin, useCurrentTime } from '../utils/driverOnlineStatus';
 import {
   calculateGpsBearing,
   getGpsTimestamp,
@@ -148,6 +149,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
   onOpenAssignModal,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
+  const now = useCurrentTime();
 
   // Engine state
   const [mapEngine, setMapEngine] = useState<'google' | 'leaflet'>('google');
@@ -236,13 +238,13 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
         const hasOngoingTrip = String(latestTrip?.status || '').trim().toUpperCase() === 'IN_PROGRESS';
         const status: FleetDriverStatus = hasOngoingTrip
           ? 'IN_TRIP'
-          : driver.is_online
+          : isDriverOnlineInAdmin(driver, now)
           ? 'ONLINE'
           : 'OFFLINE';
         return [driver.driver_id, status] as const;
       })
     );
-  }, [drivers, trips]);
+  }, [drivers, trips, now]);
 
   const activeTrips = useMemo(
     () => trips.filter(
@@ -254,7 +256,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
   // Filtered drivers for map & sidebar (optimized for 2000+ drivers)
   const filteredDrivers = useMemo(() => {
     return drivers.filter((drv) => {
-      if (onlyOnline && !drv.is_online) return false;
+      if (onlyOnline && !isDriverOnlineInAdmin(drv, now)) return false;
       if (selectedCategory !== 'ALL') {
         const drvCat = (drv.vehicle_category || '').trim().toUpperCase();
         const selCat = selectedCategory.trim().toUpperCase();
@@ -270,7 +272,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
       }
       return true;
     });
-  }, [drivers, onlyOnline, selectedCategory, driverSearchQuery]);
+  }, [drivers, onlyOnline, selectedCategory, driverSearchQuery, now]);
 
   // Render on map: show up to 500 closest/matching to prevent map canvas frame drops when 2000+ drivers loaded
   const visibleDrivers = useMemo(() => filteredDrivers.slice(0, 500), [filteredDrivers]);
@@ -575,14 +577,14 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
     visibleDrivers.forEach((drv) => {
       if (!isValidGpsPosition(drv.latitude, drv.longitude)) return;
 
-      const driverStatus = driverStatusById.get(drv.driver_id) || (drv.is_online ? 'ONLINE' : 'OFFLINE');
+      const driverStatus = driverStatusById.get(drv.driver_id) || (isDriverOnlineInAdmin(drv, now) ? 'ONLINE' : 'OFFLINE');
       const markerColor = driverStatus === 'IN_TRIP'
         ? '#9333EA' // purple in-trip
         : driverStatus === 'OFFLINE'
         ? '#64748B' // slate offline
         : '#10B981'; // emerald online free
 
-      const iconUrl = getCarIconUrl(markerColor, drv.is_online, drv.vehicle_category);
+      const iconUrl = getCarIconUrl(markerColor, driverStatus !== 'OFFLINE', drv.vehicle_category);
       const title = `${drv.driver_name} (${drv.vehicle_category})`;
 
       // InfoWindow Content
@@ -815,6 +817,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
     showTripRoutes,
     activeTrips,
     driverStatusById,
+    now,
     selectedDriver,
     showRadiusGeofence,
     radiusKm,
@@ -850,9 +853,9 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
       visibleDrivers.forEach((drv) => {
         if (!isValidGpsPosition(drv.latitude, drv.longitude)) return;
 
-        const driverStatus = driverStatusById.get(drv.driver_id) || (drv.is_online ? 'ONLINE' : 'OFFLINE');
+        const driverStatus = driverStatusById.get(drv.driver_id) || (isDriverOnlineInAdmin(drv, now) ? 'ONLINE' : 'OFFLINE');
         const markerColor = driverStatus === 'IN_TRIP' ? '#9333EA' : driverStatus === 'OFFLINE' ? '#64748B' : '#10B981';
-        const iconUrl = getCarIconUrl(markerColor, drv.is_online, drv.vehicle_category);
+        const iconUrl = getCarIconUrl(markerColor, driverStatus !== 'OFFLINE', drv.vehicle_category);
         const targetPosition: GpsPosition = { lat: drv.latitude, lng: drv.longitude };
         const motion = markerMotionRef.current[drv.driver_id] || {
           bearing: 0,
@@ -957,7 +960,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
         }
       });
     });
-  }, [mapEngine, visibleDrivers, driverStatusById, onSelectDriver]);
+  }, [mapEngine, visibleDrivers, driverStatusById, onSelectDriver, now]);
 
   // Recenter / Focus on selected driver
   const recenterOnDriver = (drv: FirestoreDriver) => {
@@ -1055,7 +1058,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
   };
 
   const selectedDriverStatus = selectedDriver
-    ? driverStatusById.get(selectedDriver.driver_id) || (selectedDriver.is_online ? 'ONLINE' : 'OFFLINE')
+    ? driverStatusById.get(selectedDriver.driver_id) || (isDriverOnlineInAdmin(selectedDriver, now) ? 'ONLINE' : 'OFFLINE')
     : null;
 
   if (showLayersModal) {
@@ -1232,7 +1235,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
               onClick={() => setOnlyOnline(!onlyOnline)}
               className="flex min-h-10 w-full items-center justify-between rounded-lg px-2 font-semibold text-slate-800 transition hover:bg-slate-50"
             >
-              <span>Online ({drivers.filter((d) => d.is_online).length})</span>
+              <span>Online ({drivers.filter((d) => isDriverOnlineInAdmin(d, now)).length})</span>
               <span className={`flex h-5 w-9 items-center rounded-full p-0.5 transition ${onlyOnline ? 'bg-emerald-600' : 'bg-slate-300'}`}>
                 <span className={`h-4 w-4 rounded-full bg-white shadow-xs transition ${onlyOnline ? 'translate-x-4' : ''}`} />
               </span>
@@ -1326,7 +1329,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
               onChange={(e) => setOnlyOnline(e.target.checked)}
               className="rounded text-amber-500 focus:ring-amber-400"
             />
-            <span>Online ({drivers.filter((d) => d.is_online).length})</span>
+            <span>Online ({drivers.filter((d) => isDriverOnlineInAdmin(d, now)).length})</span>
           </label>
 
           {/* Trip Pickups Overlay Toggle */}
@@ -1769,7 +1772,7 @@ export const LiveFleetMap: React.FC<LiveFleetMapProps> = ({
           <div className="flex-1 space-y-0 overflow-y-auto pr-1">
             {visibleDrivers.map((drv) => {
               const isSelected = selectedDriver?.driver_id === drv.driver_id;
-              const driverStatus = driverStatusById.get(drv.driver_id) || (drv.is_online ? 'ONLINE' : 'OFFLINE');
+              const driverStatus = driverStatusById.get(drv.driver_id) || (isDriverOnlineInAdmin(drv, now) ? 'ONLINE' : 'OFFLINE');
 
               return (
                 <div

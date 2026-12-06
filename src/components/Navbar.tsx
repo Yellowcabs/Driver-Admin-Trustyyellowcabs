@@ -20,6 +20,7 @@ import {
   FirestoreDriver,
 } from '../types';
 import { MobileMenuDrawer } from './MobileMenuDrawer';
+import { isDriverOnlineInAdmin, useCurrentTime } from '../utils/driverOnlineStatus';
 
 interface NavbarProps {
   activeTab: AdminTab;
@@ -64,10 +65,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   setIsMenuDrawerOpen,
   onLogout,
 }) => {
+  const now = useCurrentTime();
   const [showNotifications, setShowNotifications] = useState(false);
 
   const openTripCount = trips.filter((t) => t.status === 'OPEN').length;
-  const onlineDriverCount = drivers.filter((d) => d.is_online && d.status === 'ACTIVE').length;
+  const onlineDriverCount = drivers.filter((d) => d.status === 'ACTIVE' && isDriverOnlineInAdmin(d, now)).length;
 
   const getTabTitle = (tab: AdminTab) => {
     switch (tab) {

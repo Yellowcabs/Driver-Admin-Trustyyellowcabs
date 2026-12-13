@@ -42,6 +42,119 @@ interface EditTripModalProps {
   onGenerateTrackingLink?: (tripDocId: string) => Promise<{ token: string; link: string }>;
 }
 
+type FareBreakdownItem = { label: string; amount: number; detail: string };
+
+const buildLegacyFareBreakdown = (values: {
+  isPackage: boolean;
+  baseFare: number | null;
+  kmsFare: number | null;
+  distanceKm: number | null;
+  hourFare: number | null;
+  packageHours?: number;
+  packageKms?: number;
+  includedKm?: number;
+  waitingMinutes?: number;
+  waitingRate?: number;
+  extraDuration?: number;
+  extraDurationRate?: number;
+  finalFare: number;
+}): string => {
+  const items: FareBreakdownItem[] = [];
+  const add = (label: string, amount: number, detail: string) => {
+    if (amount !== 0) items.push({ label, amount: Number(amount.toFixed(2)), detail });
+  };
+
+  if (values.isPackage) {
+    add('Package Base Fare', values.baseFare || 0, `${values.packageHours || 0} hour(s)`);
+    const extraKm = Math.max(0, (values.distanceKm || 0) - (values.includedKm || 0));
+    add('Extra KM Fare', extraKm * (values.kmsFare || 0), `${extraKm} km × ₹${values.kmsFare || 0}/km`);
+    add('Extra Duration Fare', (values.extraDuration || 0) * (values.extraDurationRate || 0), `${values.extraDuration || 0} min`);
+  } else {
+    add('Base Fare', values.baseFare || 0, 'Base fare');
+    const chargeableDistance = Math.max(0, values.distanceKm || 0);
+    add('Distance Fare', chargeableDistance * (values.kmsFare || 0), `${chargeableDistance} km × ₹${values.kmsFare || 0}/km`);
+    add('Waiting Fare', (values.waitingMinutes || 0) * (values.waitingRate || 0), `${values.waitingMinutes || 0} min × ₹${values.waitingRate || 0}/min`);
+  }
+
+  return JSON.stringify(items);
+};
+
+const buildFareBreakdown = (values: {
+  previousBreakdown?: string;
+  isPackage: boolean;
+  baseFare: number | null;
+  kmsFare: number | null;
+  distanceKm: number | null;
+  packageHours?: number;
+  includedKm?: number;
+  waitingMinutes?: number;
+  waitingRate?: number;
+  extraDuration?: number;
+  extraDurationRate?: number;
+}): string => {
+  let items: FareBreakdownItem[] = [];
+  try {
+    const parsed: unknown = values.previousBreakdown ? JSON.parse(values.previousBreakdown) : [];
+    const source = Array.isArray(parsed)
+      ? parsed
+      : parsed && typeof parsed === 'object' && Array.isArray((parsed as { items?: unknown[] }).items)
+        ? (parsed as { items: unknown[] }).items
+        : [];
+    items = source
+      .filter((item): item is FareBreakdownItem => Boolean(item) && typeof item === 'object' && typeof (item as FareBreakdownItem).label === 'string')
+      .filter((item) => !/fare\s*(discount|adjustment)|manual\s*adjustment/i.test(item.label))
+      .map((item) => ({ ...item, amount: Number(item.amount) || 0, detail: typeof item.detail === 'string' ? item.detail : '' }));
+  } catch {
+    items = [];
+  }
+
+  const update = (matches: RegExp, amount: number, detail: string) => {
+    const item = items.find((candidate) => matches.test(candidate.label));
+    if (item) {
+      item.amount = Number(amount.toFixed(2));
+      item.detail = detail;
+    }
+  };
+
+  if (values.isPackage) {
+    update(/package\s*(base|fare)/i, values.baseFare || 0, `${values.packageHours || 0} hour(s)`);
+    const extraKm = Math.max(0, (values.distanceKm || 0) - (values.includedKm || 0));
+    update(/extra.*km|package\s*distance/i, extraKm * (values.kmsFare || 0), `${extraKm} km`);
+    update(/extra.*duration|duration\s*fare/i, (values.extraDuration || 0) * (values.extraDurationRate || 0), `${values.extraDuration || 0} min`);
+  } else {
+    update(/base\s*fare/i, values.baseFare || 0, 'Base fare');
+    const chargeableDistance = Math.max(0, values.distanceKm || 0);
+    update(/distance\s*(fare|\(|:)|^distance\b/i, chargeableDistance * (values.kmsFare || 0), `${chargeableDistance} km`);
+    update(/waiting|standby/i, (values.waitingMinutes || 0) * (values.waitingRate || 0), `${values.waitingMinutes || 0} min`);
+  }
+
+  if (!items.length) {
+    items = values.isPackage
+      ? [
+          { label: 'Package Base Fare', amount: values.baseFare || 0, detail: `${values.packageHours || 0} hour(s)` },
+          { label: 'Extra KM Fare', amount: Math.max(0, (values.distanceKm || 0) - (values.includedKm || 0)) * (values.kmsFare || 0), detail: 'Extra distance' },
+          { label: 'Extra Duration Fare', amount: (values.extraDuration || 0) * (values.extraDurationRate || 0), detail: 'Extra duration' },
+        ]
+      : [
+          { label: 'Base Fare', amount: values.baseFare || 0, detail: 'Base fare' },
+          { label: 'Distance Fare', amount: Math.max(0, values.distanceKm || 0) * (values.kmsFare || 0), detail: 'Distance fare' },
+          { label: 'Waiting Fare', amount: (values.waitingMinutes || 0) * (values.waitingRate || 0), detail: 'Waiting fare' },
+        ];
+  }
+  return JSON.stringify(items);
+};
+
+const getBreakdownTotal = (breakdown: string): number => {
+  try {
+    const parsed: unknown = JSON.parse(breakdown);
+    return Array.isArray(parsed)
+      ? parsed.reduce((sum: number, item: unknown) => sum + (item && typeof item === 'object' ? Number((item as FareBreakdownItem).amount) || 0 : 0), 0)
+      : 0;
+  } catch {
+    return 0;
+  }
+};
+
 const CATEGORY_DEFAULT_RATES: Record<
   string,
   { baseFare: number; kmsFare: number; hourFare: number }
@@ -107,6 +220,13 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
   const [hourFare, setHourFare] = useState('');
   const [packageHours, setPackageHours] = useState('');
   const [packageKms, setPackageKms] = useState('');
+  const [packageName, setPackageName] = useState('');
+  const [includedKm, setIncludedKm] = useState('');
+  const [includedMinutes, setIncludedMinutes] = useState('');
+  const [extraDuration, setExtraDuration] = useState('');
+  const [extraDurationRate, setExtraDurationRate] = useState('');
+  const [waitingMinutes, setWaitingMinutes] = useState('');
+  const [waitingRate, setWaitingRate] = useState('');
   const [includeKmInPackageTotal, setIncludeKmInPackageTotal] = useState(false);
 
   // Total Estimated Fare - directly editable
@@ -185,6 +305,13 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
       setHourFare(trip.hour_fare !== undefined && trip.hour_fare !== null ? String(trip.hour_fare) : (isPkg ? String(catDefaults.hourFare) : ''));
       setPackageHours(trip.package_hours ? String(trip.package_hours) : '');
       setPackageKms(trip.package_kms ? String(trip.package_kms) : '');
+      setPackageName(trip.package_name || '');
+      setIncludedKm(trip.included_km !== undefined ? String(trip.included_km) : '');
+      setIncludedMinutes(trip.included_minutes !== undefined ? String(trip.included_minutes) : '');
+      setWaitingMinutes(trip.waiting_seconds !== undefined ? String(Number((trip.waiting_seconds / 60).toFixed(2))) : '');
+      setWaitingRate(trip.hour_fare !== undefined && trip.hour_fare !== null ? String(Number((trip.hour_fare / 60).toFixed(2))) : '');
+      setExtraDuration(trip.duration_seconds !== undefined ? String(Number((trip.duration_seconds / 60).toFixed(2))) : '');
+      setExtraDurationRate(trip.hour_fare !== undefined && trip.hour_fare !== null ? String(Number((trip.hour_fare / 60).toFixed(2))) : '');
 
       setEstimatedFare(
         trip.status === 'COMPLETED'
@@ -236,11 +363,11 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
   };
 
   const recalculateRegularFare = (b: string, k: string, d: string) => {
-    if (trip.status === 'COMPLETED') return;
     const base = Number(b) || 0;
     const perKm = Number(k) || 0;
     const dist = d ? Number(d) || 0 : 0;
-    const total = base + perKm * dist;
+    const waiting = trip.status === 'COMPLETED' ? (Number(waitingMinutes) || 0) * (Number(waitingRate) || 0) : 0;
+    const total = base + perKm * dist + waiting;
     setEstimatedFare(String(Math.max(base || 50, Math.round(total))));
   };
 
@@ -251,7 +378,14 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
     kms: string = packageKms,
     includeKm: boolean = includeKmInPackageTotal
   ) => {
-    if (trip.status === 'COMPLETED') return;
+    if (trip.status === 'COMPLETED') {
+      const base = Number(baseFare) || 0;
+      const actualDistance = Number(distanceKm) || 0;
+      const extraKmFare = Math.max(0, actualDistance - (Number(includedKm) || 0)) * (Number(kFare) || 0);
+      const extraTimeFare = (Number(extraDuration) || 0) * (Number(extraDurationRate) || 0);
+      setEstimatedFare(String(Math.round(base + extraKmFare + extraTimeFare)));
+      return;
+    }
     const rate = Number(hFare) || 0;
     const hrs = Number(hours) || 0;
     const kRate = Number(kFare) || 0;
@@ -264,6 +398,21 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
       setEstimatedFare(String(Math.round(total)));
     }
   };
+
+  useEffect(() => {
+    if (trip?.status !== 'COMPLETED') return;
+    if (tripType === 'REGULAR') {
+      const total = (Number(baseFare) || 0)
+        + Math.max(0, Number(distanceKm) || 0) * (Number(kmsFare) || 0)
+        + (Number(waitingMinutes) || 0) * (Number(waitingRate) || 0);
+      setEstimatedFare(String(Math.max(Number(baseFare) || 50, Math.round(total))));
+    } else {
+      const total = (Number(baseFare) || 0)
+        + Math.max(0, (Number(distanceKm) || 0) - (Number(includedKm) || 0)) * (Number(kmsFare) || 0)
+        + (Number(extraDuration) || 0) * (Number(extraDurationRate) || 0);
+      setEstimatedFare(String(Math.round(total)));
+    }
+  }, [trip?.status, tripType, baseFare, kmsFare, distanceKm, waitingMinutes, waitingRate, includedKm, extraDuration, extraDurationRate]);
 
   const handleTripTypeChange = (type: TripType) => {
     setTripType(type);
@@ -340,6 +489,23 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
       }
     }
 
+    const finalizedBreakdown = newStatus === 'COMPLETED'
+      ? buildFareBreakdown({
+          previousBreakdown: trip.finalized_fare_breakdown,
+          isPackage: isPkg,
+          baseFare: baseFare ? Number(baseFare) : null,
+          kmsFare: kmsFare ? Number(kmsFare) : null,
+          distanceKm: distanceKm ? Number(distanceKm) : null,
+          packageHours: isPkg && packageHours ? Number(packageHours) : undefined,
+          includedKm: isPkg && includedKm ? Number(includedKm) : undefined,
+          waitingMinutes: !isPkg && waitingMinutes ? Number(waitingMinutes) : undefined,
+          waitingRate: !isPkg && waitingRate ? Number(waitingRate) : undefined,
+          extraDuration: isPkg && extraDuration ? Number(extraDuration) : undefined,
+          extraDurationRate: isPkg && extraDurationRate ? Number(extraDurationRate) : undefined,
+        })
+      : '';
+    const recalculatedFare = newStatus === 'COMPLETED' ? getBreakdownTotal(finalizedBreakdown) : null;
+
     try {
       const targetId = trip.doc_id || trip.trip_id;
       await onSave(targetId, {
@@ -364,20 +530,34 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
             ? customVehicleName.trim() || 'Custom Vehicle'
             : vehicleCategory,
         // In package base dont want
-        base_fare: !isPkg ? (baseFare ? Number(baseFare) : null) : null,
+        base_fare: baseFare ? Number(baseFare) : null,
         kms_fare: kmsFare ? Number(kmsFare) : null,
         distance_km:
           trip.status === 'COMPLETED'
             ? (distanceKm.trim() !== '' ? Number(distanceKm) : undefined)
             : (!isPkg && distanceKm ? Number(distanceKm) : (isPkg && packageKms ? Number(packageKms) : undefined)),
-        hour_fare: isPkg ? (hourFare ? Number(hourFare) : null) : null,
+        hour_fare: isPkg
+          ? (trip.status === 'COMPLETED' ? (extraDurationRate ? Number(extraDurationRate) * 60 : null) : (hourFare ? Number(hourFare) : null))
+          : (trip.status === 'COMPLETED' ? (waitingRate ? Number(waitingRate) * 60 : null) : null),
         package_hours: isPkg && packageHours ? Number(packageHours) : undefined,
         package_kms: isPkg && packageKms ? Number(packageKms) : undefined,
-        estimated_fare: estimatedFare.trim() !== '' ? Number(estimatedFare) : 0,
+        package_name: isPkg ? packageName.trim() : undefined,
+        included_km: isPkg && includedKm ? Number(includedKm) : undefined,
+        included_minutes: isPkg && includedMinutes ? Number(includedMinutes) : undefined,
+        waiting_seconds: !isPkg && waitingMinutes ? Number(waitingMinutes) * 60 : undefined,
+        duration_seconds: isPkg && trip.status === 'COMPLETED' && extraDuration ? Number(extraDuration) * 60 : trip.duration_seconds,
+        estimated_fare: newStatus === 'COMPLETED' && recalculatedFare !== null
+          ? recalculatedFare
+          : (estimatedFare.trim() !== '' ? Number(estimatedFare) : 0),
         final_fare:
           newStatus === 'COMPLETED'
-            ? (estimatedFare.trim() !== '' ? Number(estimatedFare) : null)
+            ? recalculatedFare
             : trip.final_fare,
+        ...(newStatus === 'COMPLETED'
+          ? {
+              finalized_fare_breakdown: finalizedBreakdown,
+            }
+          : {}),
         status: newStatus,
         driver_id: finalDriverId,
         driver_name: finalDriverName,
@@ -826,6 +1006,16 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
                     className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-bold bg-white text-xs"
                   />
                 </div>
+                {trip.status === 'COMPLETED' && <>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-0.5">Standby Waiting Minutes</label>
+                    <input type="text" inputMode="decimal" value={waitingMinutes} onChange={(e) => { const val = e.target.value; if (val === '' || /^\d*\.?\d*$/.test(val)) { setWaitingMinutes(val); recalculateRegularFare(baseFare, kmsFare, distanceKm); } }} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-bold bg-white text-xs" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-0.5">Waiting Rate (₹/min)</label>
+                    <input type="text" inputMode="decimal" value={waitingRate} onChange={(e) => { const val = e.target.value; if (val === '' || /^\d*\.?\d*$/.test(val)) { setWaitingRate(val); recalculateRegularFare(baseFare, kmsFare, distanceKm); } }} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-bold bg-white text-xs" />
+                  </div>
+                </>}
                 <div className="col-span-2 sm:col-span-1">
                   <label className="block text-[11px] font-black text-emerald-800 mb-0.5">
                     Total Fare (₹) <span className="text-[10px] text-amber-700 font-normal">(Editable)</span>
@@ -849,8 +1039,20 @@ export const EditTripModal: React.FC<EditTripModalProps> = ({
             ) : (
               /* PACKAGE FARE INPUTS */
               <div className="space-y-3 pt-1">
+                {trip.status === 'COMPLETED' && <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 lg:gap-3">
+                  <div className="col-span-2 sm:col-span-1"><label className="block text-[10px] font-bold text-slate-700 mb-0.5">Package</label><input type="text" value={packageName} onChange={(e) => setPackageName(e.target.value)} className="w-full border border-slate-300 rounded-lg px-2 py-2 text-slate-900 font-bold bg-white text-xs" /></div>
+                  <div><label className="block text-[10px] font-bold text-slate-700 mb-0.5">Package Hours</label><input type="text" inputMode="decimal" value={packageHours} onChange={(e) => { const val = e.target.value; if (val === '' || /^\d*\.?\d*$/.test(val)) { setPackageHours(val); recalculatePackageFare(hourFare, val, kmsFare, packageKms, includeKmInPackageTotal); } }} className="w-full border border-slate-300 rounded-lg px-2 py-2 text-slate-900 font-bold bg-white text-xs" /></div>
+                  <div><label className="block text-[10px] font-bold text-slate-700 mb-0.5">Included KM</label><input type="text" inputMode="decimal" value={includedKm} onChange={(e) => { const val = e.target.value; if (val === '' || /^\d*\.?\d*$/.test(val)) { setIncludedKm(val); recalculatePackageFare(hourFare, packageHours, kmsFare, packageKms, includeKmInPackageTotal); } }} className="w-full border border-slate-300 rounded-lg px-2 py-2 text-slate-900 font-bold bg-white text-xs" /></div>
+                  <div><label className="block text-[10px] font-bold text-slate-700 mb-0.5">Included Minutes</label><input type="text" inputMode="decimal" value={includedMinutes} onChange={(e) => setIncludedMinutes(e.target.value)} className="w-full border border-slate-300 rounded-lg px-2 py-2 text-slate-900 font-bold bg-white text-xs" /></div>
+                  <div><label className="block text-[10px] font-bold text-slate-700 mb-0.5">Package Base Fare (₹)</label><input type="text" inputMode="decimal" value={baseFare} onChange={(e) => { const val = e.target.value; if (val === '' || /^\d*\.?\d*$/.test(val)) { setBaseFare(val); recalculatePackageFare(hourFare, packageHours, kmsFare, packageKms, includeKmInPackageTotal); } }} className="w-full border border-slate-300 rounded-lg px-2 py-2 text-slate-900 font-bold bg-white text-xs" /></div>
+                  <div><label className="block text-[10px] font-bold text-slate-700 mb-0.5">Actual Distance (KM)</label><input type="text" inputMode="decimal" value={distanceKm} onChange={(e) => { const val = e.target.value; if (val === '' || /^\d*\.?\d*$/.test(val)) { setDistanceKm(val); recalculatePackageFare(hourFare, packageHours, kmsFare, packageKms, includeKmInPackageTotal); } }} className="w-full border border-slate-300 rounded-lg px-2 py-2 text-slate-900 font-bold bg-white text-xs" /></div>
+                  <div><label className="block text-[10px] font-bold text-slate-700 mb-0.5">Extra KM Rate (₹/km)</label><input type="text" inputMode="decimal" value={kmsFare} onChange={(e) => { const val = e.target.value; if (val === '' || /^\d*\.?\d*$/.test(val)) { setKmsFare(val); recalculatePackageFare(hourFare, packageHours, val, packageKms, includeKmInPackageTotal); } }} className="w-full border border-slate-300 rounded-lg px-2 py-2 text-slate-900 font-bold bg-white text-xs" /></div>
+                  <div><label className="block text-[10px] font-bold text-slate-700 mb-0.5">Extra Duration (min)</label><input type="text" inputMode="decimal" value={extraDuration} onChange={(e) => { const val = e.target.value; if (val === '' || /^\d*\.?\d*$/.test(val)) { setExtraDuration(val); recalculatePackageFare(hourFare, packageHours, kmsFare, packageKms, includeKmInPackageTotal); } }} className="w-full border border-slate-300 rounded-lg px-2 py-2 text-slate-900 font-bold bg-white text-xs" /></div>
+                  <div><label className="block text-[10px] font-bold text-slate-700 mb-0.5">Extra Duration Rate (₹/min)</label><input type="text" inputMode="decimal" value={extraDurationRate} onChange={(e) => { const val = e.target.value; if (val === '' || /^\d*\.?\d*$/.test(val)) { setExtraDurationRate(val); recalculatePackageFare(hourFare, packageHours, kmsFare, packageKms, includeKmInPackageTotal); } }} className="w-full border border-slate-300 rounded-lg px-2 py-2 text-slate-900 font-bold bg-white text-xs" /></div>
+                  <div className="col-span-2 sm:col-span-1"><label className="block text-[10px] font-black text-emerald-800 mb-0.5">Total Payable (₹)</label><input type="text" inputMode="decimal" value={estimatedFare} onChange={(e) => { const val = e.target.value; if (val === '' || /^\d*\.?\d*$/.test(val)) setEstimatedFare(val); }} className="w-full border border-emerald-200 rounded-lg px-2 py-2 text-emerald-800 font-black bg-emerald-50 text-sm" /></div>
+                </div>}
                 {/* 4 Rates + Total Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 lg:gap-3">
+                <div className={`grid grid-cols-2 sm:grid-cols-5 gap-2 lg:gap-3 ${trip.status === 'COMPLETED' ? 'hidden' : ''}`}>
                   <div>
                     <label className="block text-[10px] font-bold text-slate-700 mb-0.5">
                       Hour Rate (₹/hr)

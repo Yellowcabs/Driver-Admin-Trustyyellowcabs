@@ -1031,6 +1031,10 @@ function serializeTripForFirestore(trip: FirestoreTrip): Record<string, unknown>
   if (trip.tracking_token !== undefined) tripMap.tracking_token = trip.tracking_token;
   if (trip.tracking_enabled !== undefined) tripMap.tracking_enabled = trip.tracking_enabled;
   if (trip.tracking_created_at !== undefined) tripMap.tracking_created_at = trip.tracking_created_at;
+  if (trip.finalized_fare_breakdown !== undefined) tripMap.finalized_fare_breakdown = trip.finalized_fare_breakdown;
+  if (trip.package_name !== undefined) tripMap.package_name = trip.package_name;
+  if (trip.included_km !== undefined) tripMap.included_km = trip.included_km;
+  if (trip.included_minutes !== undefined) tripMap.included_minutes = trip.included_minutes;
   return tripMap;
 }
 

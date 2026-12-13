@@ -451,7 +451,7 @@ const createTripReceiptPdf = async (trip: FirestoreTrip, driver: FirestoreDriver
   const divider = (y: number) => { pdf.setDrawColor(226, 232, 240); pdf.line(margin, y, right, y); };
   const box = (x: number, y: number, w: number, h: number, fill: [number, number, number], border = false) => { pdf.setFillColor(...fill); pdf.setDrawColor(203, 213, 225); pdf.roundedRect(x, y, w, h, 3, 3, border ? 'FD' : 'F'); };
   const value = (input: unknown) => String(input ?? 'N/A');
-  const wrapped = (input: unknown, x: number, y: number, maxWidth: number, size = 8) => {
+  const wrapped = (input: unknown, x: number, y: number, maxWidth: number, size = 8): number => {
     pdf.setFontSize(size);
     const lines = pdf.splitTextToSize(value(input), maxWidth);
     if (lines.some(containsTamil)) {
@@ -459,8 +459,9 @@ const createTripReceiptPdf = async (trip: FirestoreTrip, driver: FirestoreDriver
     } else {
       pdf.text(lines, x, y, { lineHeightFactor: 1.2 });
     }
+    return Math.max(1, lines.length);
   };
-  const label = (name: string, input: unknown, x: number, y: number, maxWidth: number) => { setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text(name.toUpperCase(), x, y); setFont(); pdf.setTextColor(15, 23, 42); wrapped(input, x, y + 6, maxWidth, 10.5); };
+  const label = (name: string, input: unknown, x: number, y: number, maxWidth: number): number => { setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text(name.toUpperCase(), x, y); setFont(); pdf.setTextColor(15, 23, 42); return wrapped(input, x, y + 6, maxWidth, 10.5); };
 
   const logo = await loadImageData('/Trusty cabs logo.jpg');
   if (logo) { try { const trimmedLogo = await trimLogoWhitespace(logo); const logoScale = Math.min(28 / trimmedLogo.width, 28 / trimmedLogo.height); const logoWidth = trimmedLogo.width * logoScale; const logoHeight = trimmedLogo.height * logoScale; pdf.addImage(trimmedLogo.data, trimmedLogo.format, margin, 14, logoWidth, logoHeight); } catch { pdf.addImage(logo.data, logo.format, margin, 14, 28, 28); } }
@@ -470,18 +471,35 @@ const createTripReceiptPdf = async (trip: FirestoreTrip, driver: FirestoreDriver
 
   setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(17, 24, 39); pdf.text('PASSENGER DETAILS', margin, 76); pdf.text('TRIP TIMINGS', right, 76, { align: 'right' }); setFont('bold'); pdf.setFontSize(12); pdf.text('Valued Customer', margin, 84); setFont(); pdf.setFontSize(10.5); pdf.text(`Mobile: ${value(trip.customer_phone)}`, margin, 91); pdf.text(`Start: ${formatIST(trip.started_at)}`, right, 84, { align: 'right' }); pdf.text(`End: ${formatIST(trip.completed_at)}`, right, 91, { align: 'right' }); divider(96);
 
-  setFont('bold'); pdf.setFontSize(9); pdf.text('TRIP ROUTE ADDRESSES', margin, 105); pdf.setFillColor(5, 150, 105); pdf.circle(margin + 4, 112, 1.5, 'F'); pdf.setFillColor(220, 38, 38); pdf.circle(margin + 4, 128, 1.5, 'F'); pdf.setDrawColor(71, 85, 105); pdf.setLineDashPattern([0.8, 1.1], 0); pdf.line(margin + 4, 114, margin + 4, 126); pdf.setLineDashPattern([], 0); label('Pickup Point', getTripPickupLocation(trip), margin + 11, 110, 171); label('Dropoff Point', getTripDropLocation(trip), margin + 11, 126, 171); divider(146);
+  setFont('bold'); pdf.setFontSize(9); pdf.text('TRIP ROUTE ADDRESSES', margin, 105); pdf.setFillColor(5, 150, 105); pdf.circle(margin + 4, 112, 1.5, 'F'); pdf.setFillColor(220, 38, 38); pdf.circle(margin + 4, 128, 1.5, 'F'); pdf.setDrawColor(71, 85, 105); pdf.setLineDashPattern([0.8, 1.1], 0); pdf.line(margin + 4, 114, margin + 4, 126); pdf.setLineDashPattern([], 0);
+  const pickupLines = label('Pickup Point', getTripPickupLocation(trip), margin + 11, 110, 171);
+  const dropLabelY = 110 + Math.max(16, pickupLines * 5 + 7);
+  const dropLines = label('Dropoff Point', getTripDropLocation(trip), margin + 11, dropLabelY, 171);
+  const routeBottom = dropLabelY + Math.max(16, dropLines * 5 + 7);
+  divider(routeBottom);
 
-  box(margin, 151, 186, 25, [246, 247, 249]); setFont('bold'); pdf.setFontSize(12); pdf.setTextColor(17, 24, 39); pdf.text('VEHICLE DETAILS', margin + 6, 159); pdf.setFontSize(9); pdf.text('TOTAL DISTANCE', right - 6, 159, { align: 'right' }); setFont(); pdf.setFontSize(10.5); pdf.text(`Vehicle: ${value(trip.vehicle_category)}`, margin + 6, 166); pdf.text(`Reg No: ${value(trip.vehicle_number)}`, margin + 6, 171); pdf.setFontSize(19); pdf.setFont(font, 'bold'); pdf.text(trip.distance_km == null ? 'N/A' : `${trip.distance_km.toFixed(2)} KM`, right - 6, 166, { align: 'right' }); setFont(); pdf.setFontSize(10.5); pdf.text(`Duration: ${formatDuration(trip.duration_seconds)}`, right - 6, 171, { align: 'right' });
+  const vehicleY = routeBottom + 5;
+  box(margin, vehicleY, 186, 25, [246, 247, 249]); setFont('bold'); pdf.setFontSize(12); pdf.setTextColor(17, 24, 39); pdf.text('VEHICLE DETAILS', margin + 6, vehicleY + 8); pdf.setFontSize(9); pdf.text('TOTAL DISTANCE', right - 6, vehicleY + 8, { align: 'right' }); setFont(); pdf.setFontSize(10.5); pdf.text(`Vehicle: ${value(trip.vehicle_category)}`, margin + 6, vehicleY + 15); pdf.text(`Reg No: ${value(trip.vehicle_number)}`, margin + 6, vehicleY + 20); pdf.setFontSize(19); pdf.setFont(font, 'bold'); pdf.text(trip.distance_km == null ? 'N/A' : `${trip.distance_km.toFixed(2)} KM`, right - 6, vehicleY + 15, { align: 'right' }); setFont(); pdf.setFontSize(10.5); pdf.text(`Duration: ${formatDuration(trip.duration_seconds)}`, right - 6, vehicleY + 20, { align: 'right' });
   const isPackageTrip = trip.trip_type === 'PACKAGE' || trip.is_package;
-  if (isPackageTrip) { setFont(); pdf.setFontSize(6.5); pdf.setTextColor(100, 116, 139); writePdfText(`Package: ${value(trip.package_name)} | ${trip.included_km ?? 'N/A'} km / ${trip.included_minutes ?? 'N/A'} min`, right - 6, 174, 6.5, 'normal', 'right', '#64748b'); }
+  if (isPackageTrip) { setFont(); pdf.setFontSize(6.5); pdf.setTextColor(100, 116, 139); writePdfText(`Package: ${value(trip.package_name)} | ${trip.included_km ?? 'N/A'} km / ${trip.included_minutes ?? 'N/A'} min`, right - 6, vehicleY + 24, 6.5, 'normal', 'right', '#64748b'); }
 
-  setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(17, 24, 39); pdf.text('CHARGES BREAKDOWN', margin, 188); divider(192); let y = 200; items.forEach((item) => { setFont(); pdf.setFontSize(11); pdf.setTextColor(17, 24, 39); const chargeText = item.detail ? `${item.label} (${item.detail})` : item.label; const chargeLines = pdf.splitTextToSize(chargeText, 150); chargeLines.forEach((line: string, index: number) => writePdfText(line, margin, y + index * 11 * 1.1 * 25.4 / 72, 11, 'normal', 'left', '#111827')); setFont('bold'); pdf.setFontSize(11); pdf.text(formatAmount(item.amount), right, y, { align: 'right' }); y += 7; }); if (!items.length) { setFont(); pdf.setFontSize(11); pdf.text('No saved fare breakdown available.', margin, y); }
-  setFont('bold'); pdf.setFontSize(8); pdf.setTextColor(17, 24, 39); pdf.text('Terms & Conditions', margin, 226); setFont(); pdf.setFontSize(8); pdf.setTextColor(100, 116, 139); pdf.text(['The fare is based on travel distance and waiting time. Toll, parking and', 'permit charges may apply. Terms apply.', 'Fare includes additional charges for pickup or drop outside city limits.'], margin, 232, { lineHeightFactor: 1.5 });
-  box(110, 218, 88, 34, [246, 247, 249], true); setFont('bold'); pdf.setFontSize(12); pdf.setTextColor(17, 24, 39); pdf.text('GRAND TOTAL', 116, 231); setFont('bold'); pdf.setFontSize(17); pdf.text(formatAmount(trip.final_fare), 192, 231, { align: 'right' }); pdf.setDrawColor(226, 232, 240); pdf.line(116, 235, 192, 235); setFont('bold'); pdf.setFontSize(12); pdf.setTextColor(37, 99, 235); pdf.text('Balance Payable', 116, 246); pdf.setFontSize(17); pdf.text(formatAmount(trip.final_fare), 192, 246, { align: 'right' }); divider(266); setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(17, 24, 39); pdf.text('THANK YOU FOR TRAVELLING WITH US', 105, 274, { align: 'center' }); setFont(); pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text('This is a computer-generated invoice. No physical signature is required.', 105, 281, { align: 'center' });
+  const chargesY = vehicleY + 35;
+  setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(17, 24, 39); pdf.text('CHARGES BREAKDOWN', margin, chargesY); divider(chargesY + 4); let y = chargesY + 12; items.forEach((item) => { setFont(); pdf.setFontSize(9); pdf.setTextColor(17, 24, 39); const chargeText = item.detail ? `${item.label} (${item.detail})` : item.label; const chargeLines = pdf.splitTextToSize(chargeText, 150); chargeLines.forEach((line: string, index: number) => writePdfText(line, margin, y + index * 4.5, 9, 'normal', 'left', '#111827')); setFont('bold'); pdf.setFontSize(9); pdf.text(formatAmount(item.amount), right, y, { align: 'right' }); y += Math.max(7, chargeLines.length * 4.5 + 2); }); if (!items.length) { setFont(); pdf.setFontSize(9); pdf.text('No saved fare breakdown available.', margin, y); y += 7; }
+  const totalY = y + 6;
+  box(110, totalY, 88, 34, [246, 247, 249], true); setFont('bold'); pdf.setFontSize(12); pdf.setTextColor(17, 24, 39); pdf.text('GRAND TOTAL', 116, totalY + 13); setFont('bold'); pdf.setFontSize(17); pdf.text(formatAmount(trip.final_fare), 192, totalY + 13, { align: 'right' }); pdf.setDrawColor(226, 232, 240); pdf.line(116, totalY + 17, 192, totalY + 17); setFont('bold'); pdf.setFontSize(12); pdf.setTextColor(37, 99, 235); pdf.text('Balance Payable', 116, totalY + 28); pdf.setFontSize(17); pdf.text(formatAmount(trip.final_fare), 192, totalY + 28, { align: 'right' });
+  const termsY = totalY + 8; setFont('bold'); pdf.setFontSize(8); pdf.setTextColor(17, 24, 39); pdf.text('Terms & Conditions', margin, termsY); setFont(); pdf.setFontSize(8); pdf.setTextColor(100, 116, 139); pdf.text(['The fare is based on travel distance and waiting time. Toll, parking and', 'permit charges may apply. Terms apply.', 'Fare includes additional charges for pickup or drop outside city limits.'], margin, termsY + 6, { lineHeightFactor: 1.5 });
+  const footerY = Math.min(288, Math.max(termsY + 28, totalY + 43)); divider(footerY - 8); setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(17, 24, 39); pdf.text('THANK YOU FOR TRAVELLING WITH US', 105, footerY, { align: 'center' }); setFont(); pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text('This is a computer-generated invoice. No physical signature is required.', 105, footerY + 7, { align: 'center' });
 
   pdf.addPage(); setFont('bold'); pdf.setFontSize(15); pdf.setTextColor(17, 24, 39); pdf.text('Trusty Yellow Cabs Trusted & Verified Service', 11.5, 16); setFont(); pdf.setFontSize(10.5); pdf.text('Driver Profile - Passenger Safety Board', 11.5, 22.5); pdf.setDrawColor(209, 213, 219); pdf.line(11.5, 34.5, 198.5, 34.5); setFont('bold'); pdf.setFontSize(8.5); pdf.text('DRIVER PROFILE', 11.5, 44);
-  const photo = await loadImageData(driver?.photo_url); const photoX = 11.5; const photoY = 55; const photoWidth = 50; const photoHeight = 58; if (photo) { try { const scale = Math.min((photoWidth - 2) / photo.width, (photoHeight - 2) / photo.height); const imageWidth = photo.width * scale; const imageHeight = photo.height * scale; const imageX = photoX + (photoWidth - imageWidth) / 2; const imageY = photoY + (photoHeight - imageHeight) / 2; pdf.addImage(photo.data, photo.format, imageX, imageY, imageWidth, imageHeight); pdf.setDrawColor(203, 213, 225); pdf.roundedRect(imageX, imageY, imageWidth, imageHeight, 3, 3, 'S'); } catch { /* failed image omitted */ } } else { box(photoX, photoY, photoWidth, photoHeight, [255, 255, 255], true); }
+  const photo = await loadImageData(driver?.photo_url); const photoX = margin; const photoY = 52; const photoBox = 53;
+  box(photoX, photoY, photoBox, photoBox, [248, 250, 252]);
+  if (photo) {
+    try {
+      const scale = Math.min((photoBox - 6) / photo.width, (photoBox - 6) / photo.height);
+      const imageWidth = photo.width * scale; const imageHeight = photo.height * scale;
+      pdf.addImage(photo.data, photo.format, photoX + (photoBox - imageWidth) / 2, photoY + (photoBox - imageHeight) / 2, imageWidth, imageHeight);
+    } catch { /* failed image embedding is omitted safely */ }
+  }
   const profileX = 64; setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('DRIVER NAME:', profileX, 63); setFont('bold'); pdf.setFontSize(11.5); writePdfText(driver?.driver_name || trip.driver_name || 'Unassigned', profileX, 69, 11.5, 'bold', 'left', '#111827'); setFont('bold'); pdf.setFontSize(8.5); pdf.text('VEHICLE MODEL & CATEGORY:', profileX, 80); setFont('bold'); pdf.setFontSize(11.5); writePdfText(value(trip.vehicle_category || driver?.vehicle_category), profileX, 86, 11.5, 'bold', 'left', '#111827'); setFont('bold'); pdf.setFontSize(8.5); pdf.text('VEHICLE REGISTRATION NO:', profileX, 97); setFont('bold'); pdf.setFontSize(11.5); writePdfText(value(trip.vehicle_number || driver?.vehicle_number), profileX, 103, 11.5, 'bold', 'left', '#111827');
   pdf.setDrawColor(209, 213, 219); pdf.line(11.5, 117, 198.5, 117); setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('TRUSTY YELLOW CAB • OFFICIAL DETAILS', 11.5, 128); box(11.5, 137, 187, 66, [241, 242, 244], true); setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('OFFICIAL TRANSPORT OPERATOR:', 19.5, 148); setFont('bold'); pdf.setFontSize(11); pdf.text('TRUSTY YELLOW CAB SERVICE (COIMBATORE)', 19.5, 154); setFont('bold'); pdf.setFontSize(8.5); pdf.text('REGISTERED ADDRESS:', 19.5, 164); setFont(); pdf.setFontSize(10.5); pdf.text('COIMBATORE, TAMILNADU, INDIA - 641007', 19.5, 170); setFont('bold'); pdf.setFontSize(8.5); pdf.text('CONTACT CHANNELS:', 19.5, 180); setFont(); pdf.setFontSize(10.5); pdf.text('Phone: +91 422-3596446  |  Email: trustyyellowcabs@gmail.com', 19.5, 186); pdf.text('Support website: www.trustyyellowcabs.in', 19.5, 192);
   pdf.setDrawColor(209, 213, 219); pdf.line(11.5, 265, 198.5, 265); setFont('bold'); pdf.setFontSize(9.5); pdf.setTextColor(17, 24, 39); pdf.text('TRUSTY YELLOW CAB - WE CARE FOR YOUR SAFETY', 105, 273, { align: 'center' }); setFont(); pdf.setFontSize(8); pdf.setTextColor(71, 85, 105); pdf.text('Page 2 of 2 • Computer-generated verification of the driver’s identity and registration.', 105, 279, { align: 'center' }); return pdf;
@@ -573,22 +591,23 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
   };
 
   // Quick stats across full ledger
-  const completedTrips = useMemo(() => trips.filter((t) => t.status === 'COMPLETED'), [trips]);
-  const revenueCardTrips = useMemo(
-    () => completedTrips.filter((trip) => matchesRevenueDateFilter(
+  const dateFilteredTrips = useMemo(
+    () => trips.filter((trip) => matchesRevenueDateFilter(
       trip,
       dateFilter,
       appliedCustomStartDate,
       appliedCustomEndDate,
       Date.now(),
     )),
-    [completedTrips, dateFilter, appliedCustomStartDate, appliedCustomEndDate]
+    [trips, dateFilter, appliedCustomStartDate, appliedCustomEndDate]
   );
+  const completedTrips = useMemo(() => dateFilteredTrips.filter((t) => t.status === 'COMPLETED'), [dateFilteredTrips]);
+  const revenueCardTrips = completedTrips;
   const inProgressTrips = useMemo(
-    () => trips.filter((t) => t.status === 'IN_PROGRESS' || t.status === 'ACCEPTED'),
-    [trips]
+    () => dateFilteredTrips.filter((t) => t.status === 'IN_PROGRESS' || t.status === 'ACCEPTED'),
+    [dateFilteredTrips]
   );
-  const cancelledTrips = useMemo(() => trips.filter((t) => t.status === 'CANCELLED'), [trips]);
+  const cancelledTrips = useMemo(() => dateFilteredTrips.filter((t) => t.status === 'CANCELLED'), [dateFilteredTrips]);
   
   const totalRevenue = useMemo(() => {
     return completedTrips.reduce(
@@ -1511,12 +1530,12 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
               className="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400"
               aria-label="Trip Status"
             >
-              <option value="ALL">All Trips ({trips.length})</option>
-              <option value="COMPLETED">Completed ({trips.filter((t) => t.status === 'COMPLETED').length})</option>
-              <option value="IN_PROGRESS">On Ride ({trips.filter((t) => t.status === 'IN_PROGRESS').length})</option>
-              <option value="ACCEPTED">Accepted ({trips.filter((t) => t.status === 'ACCEPTED').length})</option>
-              <option value="OPEN">Open ({trips.filter((t) => t.status === 'OPEN').length})</option>
-              <option value="CANCELLED">Cancelled ({trips.filter((t) => t.status === 'CANCELLED').length})</option>
+              <option value="ALL">All Trips ({dateFilteredTrips.length})</option>
+              <option value="COMPLETED">Completed ({dateFilteredTrips.filter((t) => t.status === 'COMPLETED').length})</option>
+              <option value="IN_PROGRESS">On Ride ({dateFilteredTrips.filter((t) => t.status === 'IN_PROGRESS').length})</option>
+              <option value="ACCEPTED">Accepted ({dateFilteredTrips.filter((t) => t.status === 'ACCEPTED').length})</option>
+              <option value="OPEN">Open ({dateFilteredTrips.filter((t) => t.status === 'OPEN').length})</option>
+              <option value="CANCELLED">Cancelled ({dateFilteredTrips.filter((t) => t.status === 'CANCELLED').length})</option>
             </select>
           </div>
           </div>
@@ -1625,8 +1644,8 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
               ].map((st) => {
                 const count =
                   st.key === 'ALL'
-                    ? trips.length
-                    : trips.filter((t) => t.status === st.key).length;
+                    ? dateFilteredTrips.length
+                    : dateFilteredTrips.filter((t) => t.status === st.key).length;
                 return (
                   <button
                     key={st.key}

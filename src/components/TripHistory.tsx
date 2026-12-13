@@ -491,16 +491,33 @@ const createTripReceiptPdf = async (trip: FirestoreTrip, driver: FirestoreDriver
   const footerY = Math.min(288, Math.max(termsY + 28, totalY + 43)); divider(footerY - 8); setFont('bold'); pdf.setFontSize(9); pdf.setTextColor(17, 24, 39); pdf.text('THANK YOU FOR TRAVELLING WITH US', 105, footerY, { align: 'center' }); setFont(); pdf.setFontSize(9); pdf.setTextColor(71, 85, 105); pdf.text('This is a computer-generated invoice. No physical signature is required.', 105, footerY + 7, { align: 'center' });
 
   pdf.addPage(); setFont('bold'); pdf.setFontSize(15); pdf.setTextColor(17, 24, 39); pdf.text('Trusty Yellow Cabs Trusted & Verified Service', 11.5, 16); setFont(); pdf.setFontSize(10.5); pdf.text('Driver Profile - Passenger Safety Board', 11.5, 22.5); pdf.setDrawColor(209, 213, 219); pdf.line(11.5, 34.5, 198.5, 34.5); setFont('bold'); pdf.setFontSize(8.5); pdf.text('DRIVER PROFILE', 11.5, 44);
-  const photo = await loadImageData(driver?.photo_url); const photoX = margin; const photoY = 52; const photoBox = 53;
-  box(photoX, photoY, photoBox, photoBox, [248, 250, 252]);
+  const photo = await loadImageData(driver?.photo_url); const photoX = margin; const photoY = 52; const photoMaxWidth = 53; const photoMaxHeight = 58;
+  let renderedPhotoWidth = photoMaxWidth;
+  let renderedPhotoHeight = photoMaxHeight;
   if (photo) {
     try {
-      const scale = Math.min((photoBox - 6) / photo.width, (photoBox - 6) / photo.height);
-      const imageWidth = photo.width * scale; const imageHeight = photo.height * scale;
-      pdf.addImage(photo.data, photo.format, photoX + (photoBox - imageWidth) / 2, photoY + (photoBox - imageHeight) / 2, imageWidth, imageHeight);
+      const scale = Math.min(photoMaxWidth / photo.width, photoMaxHeight / photo.height);
+      renderedPhotoWidth = photo.width * scale; renderedPhotoHeight = photo.height * scale;
+      pdf.setFillColor(248, 250, 252); pdf.roundedRect(photoX, photoY, renderedPhotoWidth, renderedPhotoHeight, 2, 2, 'F');
+      pdf.addImage(photo.data, photo.format, photoX, photoY, renderedPhotoWidth, renderedPhotoHeight);
+      pdf.setDrawColor(203, 213, 225); pdf.roundedRect(photoX, photoY, renderedPhotoWidth, renderedPhotoHeight, 2, 2, 'S');
     } catch { /* failed image embedding is omitted safely */ }
+  } else {
+    box(photoX, photoY, photoMaxWidth, photoMaxHeight, [248, 250, 252], true);
   }
-  const profileX = 64; setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('DRIVER NAME:', profileX, 63); setFont('bold'); pdf.setFontSize(11.5); writePdfText(driver?.driver_name || trip.driver_name || 'Unassigned', profileX, 69, 11.5, 'bold', 'left', '#111827'); setFont('bold'); pdf.setFontSize(8.5); pdf.text('VEHICLE MODEL & CATEGORY:', profileX, 80); setFont('bold'); pdf.setFontSize(11.5); writePdfText(value(trip.vehicle_category || driver?.vehicle_category), profileX, 86, 11.5, 'bold', 'left', '#111827'); setFont('bold'); pdf.setFontSize(8.5); pdf.text('VEHICLE REGISTRATION NO:', profileX, 97); setFont('bold'); pdf.setFontSize(11.5); writePdfText(value(trip.vehicle_number || driver?.vehicle_number), profileX, 103, 11.5, 'bold', 'left', '#111827');
+  const profileX = photoX + renderedPhotoWidth + 6;
+  const profileWidth = Math.max(30, right - profileX);
+  const writeProfileField = (fieldLabel: string, fieldValue: unknown, startY: number): number => {
+    setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text(fieldLabel, profileX, startY);
+    setFont('bold'); pdf.setFontSize(11.5); pdf.setTextColor(17, 24, 39);
+    const lines = pdf.splitTextToSize(value(fieldValue), profileWidth);
+    lines.forEach((line: string, index: number) => writePdfText(line, profileX, startY + 6 + index * 5, 11.5, 'bold', 'left', '#111827'));
+    return startY + 6 + Math.max(1, lines.length) * 5 + 5;
+  };
+  let profileY = 63;
+  profileY = writeProfileField('DRIVER NAME:', driver?.driver_name || trip.driver_name || 'Unassigned', profileY);
+  profileY = writeProfileField('VEHICLE MODEL & CATEGORY:', trip.vehicle_category || driver?.vehicle_category, profileY);
+  writeProfileField('VEHICLE REGISTRATION NO:', trip.vehicle_number || driver?.vehicle_number, profileY);
   pdf.setDrawColor(209, 213, 219); pdf.line(11.5, 117, 198.5, 117); setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('TRUSTY YELLOW CAB • OFFICIAL DETAILS', 11.5, 128); box(11.5, 137, 187, 66, [241, 242, 244], true); setFont('bold'); pdf.setFontSize(8.5); pdf.setTextColor(17, 24, 39); pdf.text('OFFICIAL TRANSPORT OPERATOR:', 19.5, 148); setFont('bold'); pdf.setFontSize(11); pdf.text('TRUSTY YELLOW CAB SERVICE (COIMBATORE)', 19.5, 154); setFont('bold'); pdf.setFontSize(8.5); pdf.text('REGISTERED ADDRESS:', 19.5, 164); setFont(); pdf.setFontSize(10.5); pdf.text('COIMBATORE, TAMILNADU, INDIA - 641007', 19.5, 170); setFont('bold'); pdf.setFontSize(8.5); pdf.text('CONTACT CHANNELS:', 19.5, 180); setFont(); pdf.setFontSize(10.5); pdf.text('Phone: +91 422-3596446  |  Email: trustyyellowcabs@gmail.com', 19.5, 186); pdf.text('Support website: www.trustyyellowcabs.in', 19.5, 192);
   pdf.setDrawColor(209, 213, 219); pdf.line(11.5, 265, 198.5, 265); setFont('bold'); pdf.setFontSize(9.5); pdf.setTextColor(17, 24, 39); pdf.text('TRUSTY YELLOW CAB - WE CARE FOR YOUR SAFETY', 105, 273, { align: 'center' }); setFont(); pdf.setFontSize(8); pdf.setTextColor(71, 85, 105); pdf.text('Page 2 of 2 • Computer-generated verification of the driver’s identity and registration.', 105, 279, { align: 'center' }); return pdf;
 };

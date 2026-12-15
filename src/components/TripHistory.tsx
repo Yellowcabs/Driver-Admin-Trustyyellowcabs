@@ -182,6 +182,13 @@ const formatAmount = (value: unknown): string => {
   const amount = Number(value);
   return Number.isFinite(amount) ? `\u20B9${amount.toFixed(2)}` : '—';
 };
+const removePhoneNumbersFromCustomerName = (value: string): string => value
+  .replace(/(?:\+?\d[\d\s().-]{8,}\d)/g, '')
+  .replace(/\(\s*\)/g, '')
+  .replace(/\s{2,}/g, ' ')
+  .replace(/\s+([,)])/g, '$1')
+  .trim();
+
 const getValidWhatsAppPhone = (phone?: string): string => {
   let normalized = formatPhoneNumberForWhatsApp(phone).replace(/\D/g, '');
   if (normalized.startsWith('00')) normalized = normalized.slice(2);
@@ -319,7 +326,7 @@ const drawShapedTamilText = (
   align: 'left' | 'center' | 'right' = 'left',
   color = '#000000',
 ) => {
-  if (!containsTamil(value) || typeof document === 'undefined') return false;
+  if ((!containsTamil(value) && !value.includes('₹')) || typeof document === 'undefined') return false;
 
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
@@ -555,6 +562,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
   const [pendingPdfShare, setPendingPdfShare] = useState<{ tripId: string; file: File } | null>(null);
   const [shareFeedback, setShareFeedback] = useState<{ tripId: string; type: 'success' | 'error'; message: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const [isPdfExportMenuOpen, setIsPdfExportMenuOpen] = useState<boolean>(false);
 
   // Clear Local Storage states (Only removes browser cache - ZERO backend deletions)
   const [isClearStorageModalOpen, setIsClearStorageModalOpen] = useState<boolean>(false);
@@ -1083,7 +1091,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
     URL.revokeObjectURL(downloadUrl);
   };
 
-  const exportToPDF = async () => {
+  const exportToPDF = async (includeCustomerNumber: boolean) => {
     if (!visibleFilteredTrips.length) {
       setStorageCleanNotification('No trips to export');
       window.setTimeout(() => setStorageCleanNotification(null), 4000);
@@ -1092,33 +1100,63 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
 
     const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
     const hasUnicodeFont = await loadReceiptFont(pdf);
-    const reportFont = hasUnicodeFont ? 'NotoSansTamil' : 'helvetica';
+    if (!hasUnicodeFont) {
+      setStorageCleanNotification('The Unicode PDF font could not be loaded. Please try again.');
+      window.setTimeout(() => setStorageCleanNotification(null), 4000);
+      return;
+    }
+    if (typeof document !== 'undefined' && document.fonts) await document.fonts.ready;
+    const reportFont = 'NotoSansTamil';
     const setReportFont = (style: 'normal' | 'bold' = 'normal') => {
       pdf.setCharSpace(0);
       pdf.setFont(reportFont, style);
     };
+    const formatPdfAmount = (value: unknown): string => {
+      const amount = Number(value);
+      return Number.isFinite(amount) ? `₹${amount.toFixed(2)}` : 'N/A';
+    };
+    const drawPdfText = (value: string, x: number, y: number, size: number, style: 'normal' | 'bold' = 'normal', align: 'left' | 'center' | 'right' = 'left', color = '#111827') => {
+      setReportFont(style);
+      pdf.setFontSize(size);
+      pdf.setTextColor(color);
+      if (!drawShapedTamilText(pdf, value, x, y, size, style, align, color)) pdf.text(value, x, y, { align });
+    };
     const pageWidth = 297;
     const margin = 10;
     const tableWidth = pageWidth - margin * 2;
-    const columns = [
-      { label: 'Trip ID', width: 20, value: (t: FirestoreTrip) => t.trip_id.replace(/^TRIP-?/, '') },
-      { label: 'Date', width: 25, value: (t: FirestoreTrip) => new Date(t.created_at).toLocaleDateString('en-IN') },
-      { label: 'Customer', width: 28, value: (t: FirestoreTrip) => t.customer_name || 'N/A' },
-      { label: 'Driver', width: 28, value: (t: FirestoreTrip) => t.driver_name || 'Unassigned' },
-      { label: 'Vehicle No.', width: 24, value: (t: FirestoreTrip) => t.vehicle_number || 'N/A' },
-      { label: 'Pickup', width: 44, value: (t: FirestoreTrip) => getTripPickupLocation(t) },
-      { label: 'Drop', width: 44, value: (t: FirestoreTrip) => getTripDropLocation(t) },
-      { label: 'Distance', width: 20, value: (t: FirestoreTrip) => { const distance = getTripDistance(t); return distance == null ? 'N/A' : `${distance.toFixed(2)} km`; } },
-      { label: 'Fare', width: 22, value: (t: FirestoreTrip) => formatAmount(getTripFare(t)) },
-      { label: 'Status', width: 22, value: (t: FirestoreTrip) => t.status.replace('_', ' ') },
-    ];
+    const columns = includeCustomerNumber
+      ? [
+          { label: 'Trip ID', width: 18, value: (t: FirestoreTrip) => t.trip_id.replace(/^TRIP-?/, '') },
+          { label: 'Date', width: 22, value: (t: FirestoreTrip) => new Date(t.created_at).toLocaleDateString('en-IN') },
+          { label: 'Customer', width: 26, value: (t: FirestoreTrip) => t.customer_name || 'N/A' },
+          { label: 'Customer No.', width: 27, value: (t: FirestoreTrip) => t.customer_phone || 'N/A' },
+          { label: 'Driver', width: 25, value: (t: FirestoreTrip) => t.driver_name || 'Unassigned' },
+          { label: 'Vehicle No.', width: 22, value: (t: FirestoreTrip) => t.vehicle_number || 'N/A' },
+          { label: 'Pickup', width: 36, value: (t: FirestoreTrip) => getTripPickupLocation(t) },
+          { label: 'Drop', width: 36, value: (t: FirestoreTrip) => getTripDropLocation(t) },
+          { label: 'Distance', width: 19, value: (t: FirestoreTrip) => { const distance = getTripDistance(t); return distance == null ? 'N/A' : `${distance.toFixed(2)} km`; } },
+          { label: 'Fare', width: 20, value: (t: FirestoreTrip) => formatPdfAmount(getTripFare(t)) },
+          { label: 'Status', width: 26, value: (t: FirestoreTrip) => t.status.replace('_', ' ') },
+        ]
+      : [
+          { label: 'Trip ID', width: 20, value: (t: FirestoreTrip) => t.trip_id.replace(/^TRIP-?/, '') },
+          { label: 'Date', width: 25, value: (t: FirestoreTrip) => new Date(t.created_at).toLocaleDateString('en-IN') },
+          { label: 'Customer', width: 28, value: (t: FirestoreTrip) => removePhoneNumbersFromCustomerName(t.customer_name || 'N/A') || 'N/A' },
+          { label: 'Driver', width: 28, value: (t: FirestoreTrip) => t.driver_name || 'Unassigned' },
+          { label: 'Vehicle No.', width: 24, value: (t: FirestoreTrip) => t.vehicle_number || 'N/A' },
+          { label: 'Pickup', width: 44, value: (t: FirestoreTrip) => getTripPickupLocation(t) },
+          { label: 'Drop', width: 44, value: (t: FirestoreTrip) => getTripDropLocation(t) },
+          { label: 'Distance', width: 20, value: (t: FirestoreTrip) => { const distance = getTripDistance(t); return distance == null ? 'N/A' : `${distance.toFixed(2)} km`; } },
+          { label: 'Fare', width: 22, value: (t: FirestoreTrip) => formatPdfAmount(getTripFare(t)) },
+          { label: 'Status', width: 22, value: (t: FirestoreTrip) => t.status.replace('_', ' ') },
+        ];
     const totalTrips = visibleFilteredTrips.length;
     const completedCount = visibleFilteredTrips.filter((t) => t.status === 'COMPLETED').length;
     const cancelledCount = visibleFilteredTrips.filter((t) => t.status === 'CANCELLED').length;
     const totalRevenue = visibleFilteredTrips.reduce((total, t) => total + (Number(getTripFare(t)) || 0), 0);
     const cardGap = 4;
     const cardWidth = (tableWidth - cardGap * 3) / 4;
-    const drawReportHeader = () => {
+    const drawPageHeading = (drawCards = true) => {
       setReportFont('bold');
       pdf.setFontSize(17);
       pdf.setTextColor(17, 24, 39);
@@ -1134,11 +1172,12 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
       pdf.setLineWidth(0.35);
       pdf.line(margin, 27, pageWidth - margin, 27);
 
+      if (!drawCards) return;
       const cards = [
         ['Total Trips', String(totalTrips)],
         ['Completed', String(completedCount)],
         ['Cancelled', String(cancelledCount)],
-        ['Total Revenue', formatAmount(totalRevenue)],
+        ['Total Revenue', formatPdfAmount(totalRevenue)],
       ];
       cards.forEach(([label, value], index) => {
         const x = margin + index * (cardWidth + cardGap);
@@ -1165,7 +1204,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
         setReportFont('bold');
         pdf.setFontSize(7.5);
         pdf.setTextColor(17, 24, 39);
-        pdf.text(column.label, x + 2, y + 6);
+        drawPdfText(column.label, x + 2, y + 6, 7.5, 'bold');
         x += column.width;
       });
     };
@@ -1174,12 +1213,16 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
       drawTableHeader(y);
       y += 9;
       visibleFilteredTrips.forEach((trip) => {
-        const cells = columns.map((column) => pdf.splitTextToSize(String(column.value(trip)), column.width - 4));
-        const rowHeight = Math.max(9, ...cells.map((cell) => cell.length * 3.7 + 3));
-        if (y + rowHeight > 194) {
+        const cells = columns.map((column) => {
+          setReportFont();
+          pdf.setFontSize(7.5);
+          return pdf.splitTextToSize(String(column.value(trip)), column.width - 4);
+        });
+        const rowHeight = Math.max(9, ...cells.map((cell) => Math.max(1, cell.length) * 3.8 + 3));
+        if (y + rowHeight > 188) {
           pdf.addPage();
-          drawReportHeader();
-          y = 67;
+          drawPageHeading(false);
+          y = 36;
           drawTableHeader(y);
           y += 9;
         }
@@ -1195,14 +1238,17 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
           pdf.setTextColor(17, 24, 39);
           const align = column.label === 'Distance' || column.label === 'Fare' ? 'right' : 'left';
           const textX = align === 'right' ? x + column.width - 2 : x + 2;
-          pdf.text(cell, textX, y + 4.8, { align, lineHeightFactor: 1.1 });
+          cell.forEach((line: string, lineIndex: number) => {
+            const lineY = y + 4.8 + lineIndex * 3.7;
+            drawPdfText(line, textX, lineY, 7.5, 'normal', align);
+          });
           x += column.width;
         });
         y += rowHeight;
       });
       return y;
     };
-    drawReportHeader();
+    drawPageHeading();
     let tableEnd = 67;
     if (visibleFilteredTrips.length) {
       tableEnd = drawTable(tableEnd);
@@ -1215,24 +1261,66 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
     }
     if (tableEnd + 18 > 200) {
       pdf.addPage();
-      drawReportHeader();
-      tableEnd = 67;
+      drawPageHeading(false);
+      tableEnd = 36;
     }
     const summaryY = tableEnd + 6;
     pdf.setFillColor(243, 244, 246);
     pdf.setDrawColor(209, 213, 219);
     pdf.setLineWidth(0.3);
-    pdf.roundedRect(margin, summaryY, tableWidth, 11, 1.5, 1.5, 'FD');
-    setReportFont('bold');
-    pdf.setFontSize(9);
-    pdf.setTextColor(17, 24, 39);
-    pdf.text(`Total Trips: ${totalTrips}   |   Completed: ${completedCount}   |   Cancelled: ${cancelledCount}`, margin + 6, summaryY + 7);
-    pdf.text(`Total Revenue: ${formatAmount(totalRevenue)}`, pageWidth - margin - 6, summaryY + 7, { align: 'right' });
+    pdf.roundedRect(margin, summaryY, tableWidth, 16, 1.5, 1.5, 'FD');
+    drawPdfText(`Total Trips: ${totalTrips}   |   Completed: ${completedCount}   |   Cancelled: ${cancelledCount}`, margin + 6, summaryY + 7, 9, 'bold');
+    drawPdfText(`Total Revenue: ${formatPdfAmount(totalRevenue)}`, pageWidth - margin - 6, summaryY + 7, 9, 'bold', 'right');
+    const pageCount = pdf.getNumberOfPages();
+    for (let page = 1; page <= pageCount; page += 1) {
+      pdf.setPage(page);
+      drawPdfText(`Page ${page} of ${pageCount}`, pageWidth / 2, 203, 8, 'normal', 'center', '#64748b');
+    }
     const filename = `TrustyYellowCabs_Trip_Report_${new Date().toISOString().slice(0, 10)}.pdf`;
     const url = URL.createObjectURL(pdf.output('blob'));
-    const link = document.createElement('a'); link.href = url; link.download = filename; link.click();
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+
+  const renderPdfExportButton = (className: string) => (
+    <div className="relative flex-1 sm:flex-none">
+      <button
+        type="button"
+        onClick={() => setIsPdfExportMenuOpen((open) => !open)}
+        className={className}
+        title="Choose PDF export options"
+        aria-haspopup="menu"
+        aria-expanded={isPdfExportMenuOpen}
+      >
+        <span>Export PDF</span>
+      </button>
+      {isPdfExportMenuOpen && (
+        <div className="absolute right-0 top-full z-50 mt-1 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl" role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => { setIsPdfExportMenuOpen(false); void exportToPDF(true); }}
+            className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:bg-amber-50 hover:text-slate-950"
+          >
+            Export PDF – With Customer Number
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => { setIsPdfExportMenuOpen(false); void exportToPDF(false); }}
+            className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:bg-amber-50 hover:text-slate-950"
+          >
+            Export PDF – Without Customer Number
+          </button>
+        </div>
+      )}
+    </div>
+  );
 
   const getStatusBadge = (status: string) => {
     const label = status === 'IN_PROGRESS' ? 'ON RIDE' : status.replace('_', ' ');
@@ -1293,14 +1381,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
           >
             <span>Export CSV</span>
           </button>
-          <button
-            type="button"
-            onClick={exportToPDF}
-            className="min-h-10 flex-1 rounded-xl bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400 sm:flex-none"
-            title="Export filtered records to PDF"
-          >
-            <span>Export PDF</span>
-          </button>
+          {renderPdfExportButton('min-h-10 w-full rounded-xl bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400 sm:w-auto')}
         </div>
       </div>
 
@@ -1435,14 +1516,7 @@ export const TripHistory: React.FC<TripHistoryProps> = ({
                   <span>Export CSV</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={exportToPDF}
-                  className="min-h-9 rounded-lg border border-slate-200 bg-slate-100 px-1.5 py-1 text-[10px] font-bold text-slate-900 transition hover:bg-slate-200"
-                  title="Export filtered records to PDF"
-                >
-                  <span>Export PDF</span>
-                </button>
+                {renderPdfExportButton('min-h-9 w-full rounded-lg border border-slate-200 bg-slate-100 px-1.5 py-1 text-[10px] font-bold text-slate-900 transition hover:bg-slate-200')}
               </div>
             </div>
           </div>

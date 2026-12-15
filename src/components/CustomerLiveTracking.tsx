@@ -38,6 +38,23 @@ const findMatchingTripInList = (list: FirestoreTrip[] | undefined, targetToken: 
   );
 };
 
+const getDriverHeading = (candidate: FirestoreDriver | null): number | null => {
+  if (!candidate) return null;
+  const data = candidate as FirestoreDriver & Record<string, unknown>;
+  const rawHeading = data.heading ?? data.bearing ?? data.gps_heading ?? data.course;
+  const heading = typeof rawHeading === 'string' ? Number(rawHeading) : rawHeading;
+  return typeof heading === 'number' && Number.isFinite(heading) && heading >= 0 && heading <= 360
+    ? heading % 360
+    : null;
+};
+
+const getDriverPhotoUrl = (photoUrl?: string | null): string | null => {
+  if (!photoUrl?.trim()) return null;
+  const value = photoUrl.trim();
+  const driveFileMatch = value.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*?[?&]id=)([a-zA-Z0-9_-]+)/);
+  return driveFileMatch ? `https://drive.google.com/thumbnail?id=${driveFileMatch[1]}&sz=w256` : value;
+};
+
 export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
   token,
   firebaseConfig,
@@ -81,15 +98,15 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
   const hasInitialFitBoundsRef = useRef(false);
   const hasInitialDriverCameraRef = useRef(false);
   const shouldFollowDriverRef = useRef(true);
-  const googleCameraListenersAttachedRef = useRef(false);
-  const leafletCameraListenersAttachedRef = useRef(false);
   const driverAnimFrameRef = useRef<number | null>(null);
   const driverMotionRef = useRef<{
     lastGps?: GpsPosition;
     bearing: number;
+    hasBearing: boolean;
+    renderedBearing?: number;
     gpsTimestamp: number;
     receivedAt: number;
-  }>({ bearing: 0, gpsTimestamp: 0, receivedAt: 0 });
+  }>({ bearing: 0, hasBearing: false, gpsTimestamp: 0, receivedAt: 0 });
   const lastTripIdRef = useRef<string | null>(null);
 
   // Reset bounds fit state when trip ID changes
@@ -233,7 +250,19 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
       const driverMotion = driverMotionRef.current;
       const driverGpsTimestamp = driver ? getGpsTimestamp(driver) : 0;
       const isStaleDriverGps = driverGpsTimestamp > 0 && driverMotion.gpsTimestamp > 0 && driverGpsTimestamp < driverMotion.gpsTimestamp;
-
+      const gpsDeltaFromLast = driverMotion.lastGps && driverPos
+        ? Math.hypot(driverPos.lat - driverMotion.lastGps.lat, driverPos.lng - driverMotion.lastGps.lng)
+        : Number.POSITIVE_INFINITY;
+      const isDuplicateGps = Boolean(
+        driverMotion.lastGps &&
+        gpsDeltaFromLast <= 0.000001 &&
+        (driverGpsTimestamp === 0 || driverMotion.gpsTimestamp === 0 || driverGpsTimestamp <= driverMotion.gpsTimestamp),
+      );
+      const explicitHeading = getDriverHeading(driver);
+      if (!driverMotion.hasBearing && explicitHeading !== null) {
+        driverMotion.bearing = explicitHeading;
+        driverMotion.hasBearing = true;
+      }
       // Pure 3D White Car ONLY (no top small icon, no floating badge)
       const carIconDataUrl = getCarIconDataUrl({
         isOnline: true,
@@ -315,18 +344,22 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
               driverMotion.lastGps = driverPos;
               driverMotion.gpsTimestamp = driverGpsTimestamp;
               driverMotion.receivedAt = Date.now();
+              driverMotion.renderedBearing = driverMotion.bearing;
             } else {
               driverMarkerRef.current.setVisible(true);
-              if (!isStaleDriverGps) {
+              if (!isStaleDriverGps && !isDuplicateGps) {
                 const curPos = driverMarkerRef.current.getPosition();
                 const startPosition = curPos
                   ? { lat: curPos.lat(), lng: curPos.lng() }
                   : driverPos;
                 const previousGps = driverMotion.lastGps || startPosition;
                 const gpsDelta = Math.hypot(driverPos.lat - previousGps.lat, driverPos.lng - previousGps.lng);
-                const targetBearing = gpsDelta > 0.000005
-                  ? calculateGpsBearing(previousGps, driverPos)
-                  : driverMotion.bearing;
+                const targetBearing = explicitHeading !== null
+                  ? explicitHeading
+                  : gpsDelta > 0.000005
+                    ? calculateGpsBearing(previousGps, driverPos)
+                    : driverMotion.bearing;
+                if (explicitHeading !== null || gpsDelta > 0.000005) driverMotion.hasBearing = true;
                 const delta = Math.hypot(driverPos.lat - startPosition.lat, driverPos.lng - startPosition.lng);
                 const gap = driverMotion.receivedAt ? Date.now() - driverMotion.receivedAt : 0;
                 driverMotion.lastGps = driverPos;
@@ -342,10 +375,12 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
                   const step = (now: number) => {
                     const progress = Math.min((now - startTime) / duration, 1);
                     const bearing = interpolateBearing(startBearing, targetBearing, progress);
-                    driverMarkerRef.current?.setPosition({
+                    const animatedPosition = {
                       lat: startPosition.lat + (driverPos.lat - startPosition.lat) * progress,
                       lng: startPosition.lng + (driverPos.lng - startPosition.lng) * progress,
-                    });
+                    };
+                    driverMarkerRef.current?.setPosition(animatedPosition);
+                    if (shouldFollowDriverRef.current) map.setCenter(animatedPosition);
                     driverMarkerRef.current?.setIcon({
                       url: getRotatedCarIconDataUrl(carIconDataUrl, bearing),
                       scaledSize: new google.maps.Size(60, 40),
@@ -359,14 +394,20 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
                   if (driverAnimFrameRef.current) cancelAnimationFrame(driverAnimFrameRef.current);
                   driverMotion.bearing = targetBearing;
                   driverMarkerRef.current.setPosition(driverPos);
-                  driverMarkerRef.current.setIcon({
-                    url: getRotatedCarIconDataUrl(carIconDataUrl, driverMotion.bearing),
-                    scaledSize: new google.maps.Size(60, 40),
-                    anchor: new google.maps.Point(30, 20),
-                  });
+                  if (driverMotion.renderedBearing !== driverMotion.bearing) {
+                    driverMarkerRef.current.setIcon({
+                      url: getRotatedCarIconDataUrl(carIconDataUrl, driverMotion.bearing),
+                      scaledSize: new google.maps.Size(60, 40),
+                      anchor: new google.maps.Point(30, 20),
+                    });
+                    driverMotion.renderedBearing = driverMotion.bearing;
+                  }
                 }
               } else {
-                driverMarkerRef.current.setIcon(carMarkerIcon);
+                if (driverMotion.hasBearing && driverMotion.renderedBearing !== driverMotion.bearing) {
+                  driverMarkerRef.current.setIcon(carMarkerIcon);
+                  driverMotion.renderedBearing = driverMotion.bearing;
+                }
               }
             }
             driverMarkerRef.current.setTitle(driver?.driver_name || 'Your Cab');
@@ -380,7 +421,8 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
             map.setZoom(14);
             hasInitialDriverCameraRef.current = true;
           } else if (hasInitialDriverCameraRef.current && driverPos && shouldFollowDriverRef.current) {
-            map.panTo(driverPos);
+            const markerPosition = driverMarkerRef.current?.getPosition();
+            map.setCenter(markerPosition || driverPos);
           } else if (!hasInitialDriverCameraRef.current && !hasInitialFitBoundsRef.current) {
             const bounds = new google.maps.LatLngBounds();
             bounds.extend(center);
@@ -392,15 +434,6 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
             }
             map.fitBounds(bounds, { top: 60, bottom: 60, left: 60, right: 60 });
             hasInitialFitBoundsRef.current = true;
-          }
-          if (!googleCameraListenersAttachedRef.current) {
-            google.maps.event.addListener(map, 'dragstart', () => {
-              shouldFollowDriverRef.current = false;
-            });
-            google.maps.event.addListener(map, 'zoom_changed', () => {
-              shouldFollowDriverRef.current = false;
-            });
-            googleCameraListenersAttachedRef.current = true;
           }
           refreshGoogleMapSize();
           resizeObserver = new ResizeObserver(() => refreshGoogleMapSize());
@@ -499,20 +532,27 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
           driverMotion.lastGps = driverPos;
           driverMotion.gpsTimestamp = driverGpsTimestamp;
           driverMotion.receivedAt = Date.now();
+          driverMotion.renderedBearing = driverMotion.bearing;
         } else {
           leafletDriverMarkerRef.current.setOpacity(1);
-          leafletDriverMarkerRef.current.setIcon(carIcon);
+          if (driverMotion.hasBearing && driverMotion.renderedBearing !== driverMotion.bearing) {
+            leafletDriverMarkerRef.current.setIcon(carIcon);
+            driverMotion.renderedBearing = driverMotion.bearing;
+          }
           
-          if (!isStaleDriverGps) {
+          if (!isStaleDriverGps && !isDuplicateGps) {
             const curPos = leafletDriverMarkerRef.current.getLatLng();
             const startPosition = curPos
               ? { lat: curPos.lat, lng: curPos.lng }
               : driverPos;
             const previousGps = driverMotion.lastGps || startPosition;
             const gpsDelta = Math.hypot(driverPos.lat - previousGps.lat, driverPos.lng - previousGps.lng);
-            const targetBearing = gpsDelta > 0.000005
-              ? calculateGpsBearing(previousGps, driverPos)
-              : driverMotion.bearing;
+            const targetBearing = explicitHeading !== null
+              ? explicitHeading
+              : gpsDelta > 0.000005
+                ? calculateGpsBearing(previousGps, driverPos)
+                : driverMotion.bearing;
+            if (explicitHeading !== null || gpsDelta > 0.000005) driverMotion.hasBearing = true;
             const delta = Math.hypot(driverPos.lat - startPosition.lat, driverPos.lng - startPosition.lng);
             const gap = driverMotion.receivedAt ? Date.now() - driverMotion.receivedAt : 0;
             driverMotion.lastGps = driverPos;
@@ -534,6 +574,12 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
                 ]);
                 const image = leafletDriverMarkerRef.current?.getElement()?.querySelector('img') as HTMLImageElement | null;
                 if (image) image.style.transform = `rotate(${bearing}deg)`;
+                if (shouldFollowDriverRef.current) {
+                  map.setView([
+                    startPosition.lat + (driverPos.lat - startPosition.lat) * progress,
+                    startPosition.lng + (driverPos.lng - startPosition.lng) * progress,
+                  ], map.getZoom(), { animate: false });
+                }
                 if (progress < 1) driverAnimFrameRef.current = requestAnimationFrame(step);
                 else driverAnimFrameRef.current = null;
               };
@@ -544,6 +590,7 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
               leafletDriverMarkerRef.current.setLatLng([driverPos.lat, driverPos.lng]);
               const image = leafletDriverMarkerRef.current.getElement()?.querySelector('img') as HTMLImageElement | null;
               if (image) image.style.transform = `rotate(${driverMotion.bearing}deg)`;
+              driverMotion.renderedBearing = driverMotion.bearing;
             }
           }
         }
@@ -551,17 +598,13 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
           leafletDriverMarkerRef.current.setOpacity(0);
         }
 
-        if (!leafletCameraListenersAttachedRef.current) {
-          map.on('dragstart zoomstart', () => {
-            shouldFollowDriverRef.current = false;
-          });
-          leafletCameraListenersAttachedRef.current = true;
-        }
         if (driverPos && !hasInitialDriverCameraRef.current) {
           map.setView([driverPos.lat, driverPos.lng], 14);
           hasInitialDriverCameraRef.current = true;
         } else if (driverPos && shouldFollowDriverRef.current) {
-          map.panTo([driverPos.lat, driverPos.lng]);
+          const markerPosition = leafletDriverMarkerRef.current?.getLatLng();
+          const followPosition = markerPosition ? [markerPosition.lat, markerPosition.lng] : [driverPos.lat, driverPos.lng];
+          map.setView(followPosition, map.getZoom(), { animate: false });
         } else if (!hasInitialDriverCameraRef.current && !hasInitialFitBoundsRef.current) {
           // Preserve the existing fallback view when driver GPS is unavailable.
           const latLngs: [number, number][] = [[pickupLat, pickupLng]];
@@ -632,6 +675,7 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
   const vehicleCategory = assignedDriver?.vehicle_category || currentTrip?.vehicle_category || 'Vehicle category unavailable';
   const driverPhone = assignedDriver?.mobile_number || currentTrip?.driver_phone;
   const driverRating = assignedDriver?.rating || 4.9;
+  const driverPhotoUrl = getDriverPhotoUrl(assignedDriver?.photo_url || assignedDriver?.profile_photo_url);
 
   // Loading screen while initial session handshake completes
   if (isLoading && !currentTrip) {
@@ -758,13 +802,26 @@ export const CustomerLiveTracking: React.FC<CustomerLiveTrackingProps> = ({
       <div className="relative z-30 mx-auto w-full shrink-0 max-w-3xl space-y-4 border-t border-[#F1DADA] bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pb-6 min-[768px]:max-[1024px]:max-w-2xl min-[768px]:max-[1024px]:px-6 lg:max-w-4xl lg:px-8 lg:pb-8">
         <div className="flex flex-col gap-3 border-b border-[#F1DADA] pb-4">
           <div className="!block min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="break-words text-base font-semibold text-[#111827]">{driverName}</h2>
-              <span className="rounded-md bg-[#FEE2E2] px-2 py-1 text-[10px] font-semibold text-[#DC2626]">Verified</span>
-            </div>
-            <div className="mt-1 space-y-0.5 text-sm text-[#64748B]">
-              <p className="break-words">{vehicleCategory}</p>
-              <p className="break-words font-medium text-[#111827]">{vehiclePlate}</p>
+            <div className="flex items-center gap-3">
+              {driverPhotoUrl && (
+                <img
+                  src={driverPhotoUrl}
+                  alt={`${driverName} profile`}
+                  className="h-14 w-11 shrink-0 rounded-md border border-[#D1D5DB] bg-slate-50 object-contain"
+                  referrerPolicy="no-referrer"
+                  onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                />
+              )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="break-words text-base font-semibold text-[#111827]">{driverName}</h2>
+                  <span className="rounded-md bg-[#FEE2E2] px-2 py-1 text-[10px] font-semibold text-[#DC2626]">Verified</span>
+                </div>
+                <div className="mt-1 space-y-0.5 text-sm text-[#64748B]">
+                  <p className="break-words">{vehicleCategory}</p>
+                  <p className="break-words font-medium text-[#111827]">{vehiclePlate}</p>
+                </div>
+              </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">

@@ -1598,6 +1598,8 @@ export function subscribeToCustomerTrackingSession(
             device_id: dData.device_id || '',
             rating: typeof dData.rating === 'number' ? dData.rating : 4.9,
             total_trips: typeof dData.total_trips === 'number' ? dData.total_trips : 0,
+            last_heartbeat: typeof dData.last_heartbeat === 'number' ? dData.last_heartbeat : undefined,
+            updated_at: dData.updated_at,
           };
           onUpdate({
             session: currentSession,
